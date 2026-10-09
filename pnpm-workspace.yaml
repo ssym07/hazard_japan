@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# 公開から 14 日未満のパッケージは解決しない（サプライチェーン対策）
+minimumReleaseAge: 20160
+
+# ビルドスクリプトの実行を許可するパッケージ
+onlyBuiltDependencies:
+  - esbuild

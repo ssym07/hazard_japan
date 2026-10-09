@@ -1,0 +1,8 @@
+{
+  "name": "@hazard/shared",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "devDependencies": { "typescript": "~5.8.3" }
+}

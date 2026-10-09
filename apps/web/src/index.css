@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #020617;
+}
+
+/* 緊急地震速報の震源 */
+.eew-marker {
+  color: #ef4444;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 6px #000;
+  animation: blink 1s steps(2, start) infinite;
+}
+
+.alert-critical {
+  animation: flash 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes flash {
+  50% {
+    background-color: #991b1b;
+  }
+}
+
+.ticker-track {
+  animation: ticker var(--ticker-duration, 120s) linear infinite;
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .eew-marker,
+  .alert-critical {
+    animation: none;
+  }
+}
+
+/* MapLibre の出典表記をダークテーマに合わせる */
+.maplibregl-ctrl-attrib {
+  background: rgb(2 6 23 / 0.7) !important;
+  color: #94a3b8;
+}
+.maplibregl-ctrl-attrib a {
+  color: #cbd5e1;
+}
