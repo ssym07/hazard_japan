@@ -94,12 +94,18 @@ interface Props {
   active: Camera | undefined;
   onChoose: (id: string) => void;
   nearest: boolean;
+  /** true なら映像だけを表示する（カメラ名と切替ボタンを隠す） */
+  videoOnly?: boolean;
 }
 
-export function CameraPanel({ sorted, active, onChoose, nearest }: Props) {
+export function CameraPanel({ sorted, active, onChoose, nearest, videoOnly = false }: Props) {
   const src = useEmbedUrl(active);
   return (
-    <Panel title="ライブカメラ" right={nearest ? '震源に近い順' : '地図のカメラをタップで切替'} className="shrink-0">
+    <Panel
+      title={videoOnly && active ? `ライブカメラ ・ ${active.name}` : 'ライブカメラ'}
+      right={videoOnly ? undefined : nearest ? '震源に近い順' : '地図のカメラをタップで切替'}
+      className="shrink-0"
+    >
       {!active ? (
         <div className="p-3 text-sm text-slate-400">
           カメラが未設定です。<code className="rounded bg-slate-800 px-1">data/cameras.json</code> に YouTube ライブを追加してください。
@@ -121,23 +127,27 @@ export function CameraPanel({ sorted, active, onChoose, nearest }: Props) {
               <div className="grid h-full place-items-center text-xs text-slate-500">配信を探しています…</div>
             )}
           </div>
-          <p className="truncate px-3 pt-1.5 text-xs text-slate-400">
-            {active.pref} {active.name}
-            {active.author && <span className="ml-2 text-slate-500">配信: {active.author}</span>}
-          </p>
-          <ul className="flex max-h-28 flex-wrap gap-1 overflow-y-auto p-2">
-            {sorted.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => onChoose(c.id)}
-                  className={`rounded px-2 py-1 text-xs ${c.id === active.id ? 'bg-sky-700 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
-                >
-                  {c.name}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {!videoOnly && (
+            <>
+              <p className="truncate px-3 pt-1.5 text-xs text-slate-400">
+                {active.pref} {active.name}
+                {active.author && <span className="ml-2 text-slate-500">配信: {active.author}</span>}
+              </p>
+              <ul className="flex max-h-28 flex-wrap gap-1 overflow-y-auto p-2">
+                {sorted.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => onChoose(c.id)}
+                      className={`rounded px-2 py-1 text-xs ${c.id === active.id ? 'bg-sky-700 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+                    >
+                      {c.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
     </Panel>

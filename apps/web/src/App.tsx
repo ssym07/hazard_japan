@@ -1,13 +1,12 @@
 import type { LatLng } from '@hazard/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AlertBanner, collectAlerts } from './components/AlertBanner';
-import { CameraPanel, cameras, useCameraSelection } from './components/CameraPanel';
+import { cameras, useCameraSelection } from './components/CameraPanel';
 import { NewsTicker } from './components/NewsTicker';
 import { QuakeAlert } from './components/QuakeAlert';
 import { QuakeColumn } from './components/QuakeColumn';
+import { RightColumn } from './components/RightColumn';
 import { StatusBar } from './components/StatusBar';
-import { TsunamiPanel } from './components/TsunamiPanel';
-import { WaveformPanel } from './components/WaveformPanel';
 import { injectDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
@@ -94,8 +93,8 @@ export function App() {
       {/* PC: 地図を全面に敷き、左右のパネルを重ねる
           スマホ: 2 列のグリッド。最新の地震を地図の左横に置き、それ以外は横幅いっぱいに並べる
           （緊急地震速報 → 最新の地震｜地図 → カメラ → 津波 → 地震履歴 → 波形） */}
-      <main className="relative min-h-0 flex-1 overflow-y-auto max-lg:grid max-lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] max-lg:content-start max-lg:gap-2 max-lg:p-2 max-lg:pt-[calc(var(--header-h)+0.5rem)] lg:overflow-hidden">
-        <div className="h-[45dvh] min-h-64 shrink-0 overflow-hidden max-lg:order-3 max-lg:rounded-lg max-lg:border max-lg:border-slate-700/60 lg:absolute lg:inset-0 lg:h-auto">
+      <main className="relative min-h-0 flex-1 overflow-y-auto max-lg:grid max-lg:grid-cols-[minmax(0,6.25rem)_minmax(0,1fr)] max-lg:content-start max-lg:gap-2 max-lg:p-2 max-lg:pt-[calc(var(--header-h)+0.5rem)] lg:overflow-hidden">
+        <div className="h-[55dvh] min-h-72 shrink-0 overflow-hidden max-lg:order-3 max-lg:rounded-lg max-lg:border max-lg:border-slate-700/60 lg:absolute lg:inset-0 lg:h-auto">
           <MapView
             quakes={quakes}
             eews={eews}
@@ -112,17 +111,7 @@ export function App() {
         <QuakeAlert quakes={quakes} eews={eews} />
         <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />
 
-        <aside className="max-lg:contents lg:absolute lg:flex lg:flex-col lg:gap-2 lg:top-[calc(var(--header-h)+0.75rem)] lg:right-3 lg:max-h-[calc(100%-var(--header-h)-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
-          <div id="camera-panel" className="scroll-mt-[calc(var(--header-h)+0.5rem)] max-lg:order-4 max-lg:col-span-2">
-            <CameraPanel sorted={camera.sorted} active={camera.active} onChoose={camera.choose} nearest={focus != null} />
-          </div>
-          <div className="max-lg:order-5 max-lg:col-span-2">
-            <TsunamiPanel tsunami={tsunami} />
-          </div>
-          <div className="max-lg:order-7 max-lg:col-span-2">
-            <WaveformPanel />
-          </div>
-        </aside>
+        <RightColumn camera={camera} nearest={focus != null} tsunami={tsunami} />
       </main>
 
       <footer className="border-t border-slate-800 bg-slate-950">
