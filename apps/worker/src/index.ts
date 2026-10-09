@@ -3,7 +3,8 @@
 //   /rss/<key>               ニュース RSS（CORS 非対応のもの）
 //   /api/yt-live?channel=UC… チャンネルで現在配信中の YouTube 動画 ID
 
-import { resolveYoutubeLive, RSS_FEEDS, YOUTUBE_CHANNEL_ID } from '@hazard/shared';
+// 共通パッケージ全体ではなく中継の定義だけを読み込む（走時表など Worker に不要なデータを含めないため）
+import { resolveYoutubeLive, RSS_FEEDS, YOUTUBE_CHANNEL_ID } from '@hazard/shared/feeds';
 
 interface Env {
   ASSETS: Fetcher;
