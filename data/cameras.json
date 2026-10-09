@@ -1,1 +1,24 @@
-[]
+[
+  {"id": "kushiro-moo", "name": "釧路港", "pref": "北海道", "lat": 42.984, "lng": 144.383, "youtube": {"videoId": "fd-61wNrxIo", "channelId": "UCyOcmwwnMTzupEakS2_CRig"}, "author": "サンエス電気通信", "tags": ["coast", "harbor"]},
+  {"id": "hakodate-station", "name": "函館駅前・函館湾", "pref": "北海道", "lat": 41.774, "lng": 140.727, "youtube": {"videoId": "rcFymC8Q33w", "channelId": "UCynX4LJTQ_H7_KPy7QiIS2A"}, "author": "HAKODATE LIVE CAMERA", "tags": ["coast", "harbor", "city"]},
+  {"id": "sendai-airport", "name": "仙台空港", "pref": "宮城県", "lat": 38.139, "lng": 140.917, "youtube": {"videoId": "prhi5doir6U", "channelId": "UCNt5Ctj5uR_A5jTn_yZ9mVQ"}, "author": "河北新報オンライン", "tags": ["coast", "airport"]},
+  {"id": "fukushima-fct", "name": "福島・郡山・会津・いわき", "pref": "福島県", "lat": 37.76, "lng": 140.473, "youtube": {"videoId": "VXYNMpJP_PA", "channelId": "UC8_eP66-QjHHM_pTXA9UuDw"}, "author": "福島テレビ", "tags": ["city", "coast"]},
+  {"id": "tokyo-shinjuku", "name": "新宿駅前", "pref": "東京都", "lat": 35.69, "lng": 139.7, "youtube": {"videoId": "u7kCTaCX_J4", "channelId": "UC6AG81pAkf6Lbi_1VC5NmPA"}, "author": "TBS NEWS DIG", "tags": ["city"]},
+  {"id": "tokyo-bay-odaiba", "name": "東京湾（お台場）", "pref": "東京都", "lat": 35.627, "lng": 139.774, "youtube": {"videoId": "tv7c5sVzaeQ", "channelId": "UCMaXtOvzgcCQt7MZwJmr7XA"}, "author": "EN DAIBA", "tags": ["coast", "harbor", "city"]},
+  {"id": "yokosuka-kurihama", "name": "久里浜海岸", "pref": "神奈川県", "lat": 35.222, "lng": 139.718, "youtube": {"videoId": "klqiayelF5E", "channelId": "UCQDVaWThh91v2lgtCCqio5w"}, "author": "横須賀市", "tags": ["coast"]},
+  {"id": "tateyama-hojo", "name": "館山・北条海岸", "pref": "千葉県", "lat": 34.995, "lng": 139.856, "youtube": {"videoId": "Gf5NpwlF_yI", "channelId": "UCOLGSHF7LfL-2svSfwsnOGQ"}, "author": "e-CAM", "tags": ["coast"]},
+  {"id": "fuji-nihondaira", "name": "日本平・富士山", "pref": "静岡県", "lat": 34.97, "lng": 138.466, "youtube": {"videoId": "pPW9tqTL0BU", "channelId": "UCOLVB0iYK8ahQ0mFn-lF-8g"}, "author": "SBSnews6", "tags": ["mountain", "volcano", "coast"]},
+  {"id": "omaezaki-port", "name": "御前崎港", "pref": "静岡県", "lat": 34.61, "lng": 138.217, "youtube": {"videoId": "x7oJB_dhv3I", "channelId": "UCSgouYRapy1btrfHNrVGKFQ"}, "author": "御前崎ケーブルテレビ", "tags": ["coast", "harbor"]},
+  {"id": "teradomari", "name": "寺泊（津波カメラ）", "pref": "新潟県", "lat": 37.633, "lng": 138.77, "youtube": {"videoId": "BpLXYaLbYWk", "channelId": "UCprSjXXzmc2bJLgXvYvypGA"}, "author": "長岡市", "tags": ["coast"]},
+  {"id": "osaka-dotonbori", "name": "道頓堀", "pref": "大阪府", "lat": 34.669, "lng": 135.501, "youtube": {"videoId": "soT0yMSldwI", "channelId": "UCkKJhKO73xF1pK5h9R82ZGQ"}, "author": "MBS NEWS", "tags": ["city", "river"]},
+  {"id": "kushimoto", "name": "串本町", "pref": "和歌山県", "lat": 33.472, "lng": 135.782, "youtube": {"videoId": "QPFEvMS-LoU", "channelId": "UCRIIrdFTB6jdToXF8KkJQFQ"}, "author": "テレビ和歌山", "tags": ["coast", "harbor"]},
+  {"id": "miyajima", "name": "宮島", "pref": "広島県", "lat": 34.296, "lng": 132.32, "youtube": {"videoId": "s2CxZ7N25i0", "channelId": "UCRnFGOp_mjaCYEhMzsE2iHA"}, "author": "広島ホームテレビ", "tags": ["coast"]},
+  {"id": "kanmon-bridge", "name": "関門橋", "pref": "山口県", "lat": 33.963, "lng": 130.958, "youtube": {"videoId": "z6tIfP0qS94", "channelId": "UC9r31LvpWhWU0aJdAirOZDQ"}, "author": "tysテレビ山口", "tags": ["coast", "harbor"]},
+  {"id": "oki-saigo-port", "name": "西郷港（隠岐）", "pref": "島根県", "lat": 36.2, "lng": 133.329, "youtube": {"videoId": "GaKp6Mofepc", "channelId": "UCuE_--BXc0J7gIAtA_t4NnQ"}, "author": "日本海テレビ", "tags": ["coast", "harbor"]},
+  {"id": "yawatahama-port", "name": "八幡浜港", "pref": "愛媛県", "lat": 33.462, "lng": 132.418, "youtube": {"videoId": "9eFB6hE72Ro", "channelId": "UCavlT0ICUqHulNOpbJN-FeA"}, "author": "八幡浜市", "tags": ["coast", "harbor"]},
+  {"id": "kochi-kutv", "name": "高知市", "pref": "高知県", "lat": 33.559, "lng": 133.531, "youtube": {"videoId": "6G4rI5RgG2Q", "channelId": "UCoc4gX4ZhI8TMBpv8EJMnXQ"}, "author": "テレビ高知", "tags": ["city"]},
+  {"id": "miyazaki-aoshima", "name": "青島", "pref": "宮崎県", "lat": 31.805, "lng": 131.475, "youtube": {"videoId": "A4tjXydTx2g", "channelId": "UCAu_SrUI1IBv8wFgYSi6kVg"}, "author": "ii-nami.com", "tags": ["coast"]},
+  {"id": "sakurajima", "name": "桜島", "pref": "鹿児島県", "lat": 31.585, "lng": 130.548, "youtube": {"videoId": "Hmmk0eYn0cw", "channelId": "UC7f4czw8TuG69HuVt_uXRtQ"}, "author": "MBC南日本放送", "tags": ["volcano", "coast"]},
+  {"id": "naha-airport", "name": "那覇空港", "pref": "沖縄県", "lat": 26.206, "lng": 127.651, "youtube": {"videoId": "Yzl9offu5g8", "channelId": "UCl27leged0PT2kIrRtrFYKA"}, "author": "琉球放送", "tags": ["coast", "airport"]},
+  {"id": "miyakojima", "name": "宮古島", "pref": "沖縄県", "lat": 24.805, "lng": 125.281, "youtube": {"videoId": "vALZRyqT_Jg", "channelId": "UCjPVLguFrd6DTfHl2McrPjw"}, "author": "沖縄テレビ", "tags": ["coast"]}
+]
