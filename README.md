@@ -177,8 +177,10 @@ pnpm --filter @hazard/worker exec wrangler login
 pnpm preview:worker
 
 # デプロイ（apps/web をビルドしてから wrangler deploy）
-pnpm deploy
+pnpm release
 ```
+
+`pnpm deploy` は pnpm 組み込みのコマンドと名前が重なるため使わない。`wrangler deploy` を直接実行するとビルドされず古い画面が公開されるので、必ず `pnpm release`（または `pnpm --filter @hazard/worker run deploy`）を使う。
 
 公開 URL は `https://hazard-japan.<アカウントのサブドメイン>.workers.dev`。設定は `apps/worker/wrangler.jsonc`。
 
