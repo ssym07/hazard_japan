@@ -1,16 +1,16 @@
 import type { LatLng } from '@hazard/shared';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AlertBanner, collectAlerts } from './components/AlertBanner';
 import { CameraPanel, cameras, useCameraSelection } from './components/CameraPanel';
 import { EewPanel } from './components/EewPanel';
 import { NewsTicker } from './components/NewsTicker';
-import { QuakeList } from './components/QuakeList';
+import { LatestQuake, QuakeList } from './components/QuakeList';
 import { StatusBar } from './components/StatusBar';
 import { TsunamiPanel } from './components/TsunamiPanel';
 import { injectDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
-import { MapView } from './map/MapView';
+import { LAYOUT_EVENT, MapView } from './map/MapView';
 import { clearDemo, isEewActive, select, useEvents } from './stores/events';
 
 export function App() {
@@ -52,10 +52,25 @@ export function App() {
     [camera.choose],
   );
 
+  // ヘッダーは地図の上に半透明で重ねるので、その高さを --header-h として共有する
+  const headerRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`);
+      window.dispatchEvent(new Event(LAYOUT_EVENT));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="flex h-dvh flex-col bg-slate-950 text-slate-100">
-      <StatusBar conn={conn} demoActive={demoActive} onDemo={demoActive ? clearDemo : injectDemo} />
-      <AlertBanner alerts={alerts} />
+    <div className="relative flex h-dvh flex-col bg-slate-950 text-slate-100">
+      <div ref={headerRef} className="absolute inset-x-0 top-0 z-20">
+        <StatusBar conn={conn} demoActive={demoActive} onDemo={demoActive ? clearDemo : injectDemo} />
+        <AlertBanner alerts={alerts} />
+      </div>
 
       {/* PC: 地図を全面に敷き、左右のパネルを重ねる ／ スマホ: 地図の下にパネルを縦に並べる */}
       <main className="relative min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
@@ -71,12 +86,13 @@ export function App() {
           />
         </div>
 
-        <aside className="flex flex-col gap-2 p-2 lg:pointer-events-none lg:absolute lg:top-3 lg:bottom-14 lg:left-3 lg:w-[22rem] lg:p-0 [&>*]:pointer-events-auto">
+        <aside className="flex flex-col gap-2 p-2 lg:pointer-events-none lg:absolute lg:top-[calc(var(--header-h)+0.75rem)] lg:bottom-14 lg:left-3 lg:w-[22rem] lg:p-0 [&>*]:pointer-events-auto">
           <EewPanel eews={eews} />
-          <QuakeList quakes={quakes} selectedKey={selectedKey} onSelect={select} />
+          {quakes[0] && <LatestQuake q={quakes[0]} selected={quakes[0].eventKey === selectedKey} onSelect={select} />}
+          <QuakeList quakes={quakes.slice(1)} selectedKey={selectedKey} onSelect={select} />
         </aside>
 
-        <aside className="flex flex-col gap-2 p-2 lg:absolute lg:top-3 lg:right-3 lg:max-h-[calc(100%-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
+        <aside className="flex flex-col gap-2 p-2 lg:absolute lg:top-[calc(var(--header-h)+0.75rem)] lg:right-3 lg:max-h-[calc(100%-var(--header-h)-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
           <div id="camera-panel" className="scroll-mt-2">
             <CameraPanel sorted={camera.sorted} active={camera.active} onChoose={camera.choose} nearest={focus != null} />
           </div>

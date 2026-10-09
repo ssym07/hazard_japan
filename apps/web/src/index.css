@@ -2,6 +2,7 @@
 
 :root {
   color-scheme: dark;
+  --header-h: 0px;
   --font-display: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif;
   font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
 }
@@ -33,7 +34,7 @@ body {
 
 @keyframes flash {
   50% {
-    background-color: #991b1b;
+    background-color: rgb(153 27 27 / 0.85);
   }
 }
 

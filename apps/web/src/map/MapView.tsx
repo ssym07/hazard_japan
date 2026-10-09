@@ -25,9 +25,18 @@ const STYLE_KEY = 'hazard:map-style';
 maplibregl.addProtocol('pmtiles', new Protocol().tile);
 
 /** PC では左右のパネルが地図に重なるため、その分だけ地図の中心をずらす */
+/** ヘッダーや左右パネルのサイズが変わったときに App から通知されるイベント */
+export const LAYOUT_EVENT = 'hazard:layout';
+
+function headerHeight() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+}
+
+/** 地図に重なるヘッダー・左右パネルの分だけ地図の中心をずらす */
 function panelPadding(): maplibregl.PaddingOptions {
   const lg = window.matchMedia('(min-width: 1024px)').matches;
-  return lg ? { left: 380, right: 440, top: 16, bottom: 56 } : { left: 8, right: 8, top: 8, bottom: 48 };
+  const top = headerHeight();
+  return lg ? { left: 380, right: 440, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: top + 8, bottom: 48 };
 }
 
 function initialStyle(): MapStyleId {
@@ -170,9 +179,11 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     updateCameraDensity();
     const onResize = () => map.setPadding(panelPadding());
     window.addEventListener('resize', onResize);
+    window.addEventListener(LAYOUT_EVENT, onResize);
     mapRef.current = map;
     return () => {
       window.removeEventListener('resize', onResize);
+      window.removeEventListener(LAYOUT_EVENT, onResize);
       mapRef.current = null;
       setReady(false);
       map.remove();

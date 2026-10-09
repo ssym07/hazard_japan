@@ -22,6 +22,14 @@ const clockTimeFmt = new Intl.DateTimeFormat('ja-JP', {
   hourCycle: 'h23',
 });
 
+const quakeTimeFmt = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  month: 'long',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
 const hmFmt = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
 
 /** "10/9 11:12" */
@@ -40,4 +48,13 @@ export function formatAgo(iso: string, now: number) {
   if (s < 3600) return `${Math.floor(s / 60)}分前`;
   if (s < 86400) return `${Math.floor(s / 3600)}時間前`;
   return `${Math.floor(s / 86400)}日前`;
+}
+
+/** "10月9日 11:12ごろ" */
+export const formatQuakeTime = (iso: string) => `${quakeTimeFmt.format(new Date(iso))}ごろ`;
+
+/** 深さ（km）。0 は「ごく浅い」 */
+export function formatDepth(km: number | null | undefined) {
+  if (km == null) return '-';
+  return km === 0 ? 'ごく浅い' : `${km}km`;
 }

@@ -1,11 +1,11 @@
-import { INTENSITY_LABEL, intensityRank, type QuakeEvent } from '@hazard/shared';
-import { formatAgo, formatTime } from '../format';
+import { INTENSITY_COLOR, INTENSITY_LABEL, intensityRank, type QuakeEvent } from '@hazard/shared';
+import { formatAgo, formatDepth, formatQuakeTime } from '../format';
 import { useNow } from '../hooks/useNow';
 import { IntensityBadge } from './IntensityBadge';
 import { Panel } from './Panel';
 
 const TSUNAMI_TEXT: Record<QuakeEvent['tsunami'], string | null> = {
-  none: 'この地震による津波の心配はありません',
+  none: '津波の心配なし',
   nonEffective: '若干の海面変動の可能性',
   checking: '津波の有無を調査中',
   watch: '津波注意報 発表中',
@@ -13,52 +13,78 @@ const TSUNAMI_TEXT: Record<QuakeEvent['tsunami'], string | null> = {
   unknown: null,
 };
 
-function QuakeDetail({ q }: { q: QuakeEvent }) {
-  // 都道府県ごとの最大震度
+/** 都道府県ごとの最大震度（大きい順） */
+function prefIntensities(q: QuakeEvent) {
   const prefs = new Map<string, QuakeEvent['points'][number]['intensity']>();
   for (const p of q.points) {
     const cur = prefs.get(p.pref);
     if (!cur || intensityRank(p.intensity) > intensityRank(cur)) prefs.set(p.pref, p.intensity);
   }
-  const sorted = [...prefs].sort((a, b) => intensityRank(b[1]) - intensityRank(a[1]));
-  const tsunami = TSUNAMI_TEXT[q.tsunami];
+  return [...prefs].sort((a, b) => intensityRank(b[1]) - intensityRank(a[1]));
+}
+
+function PrefChips({ q, limit }: { q: QuakeEvent; limit?: number }) {
+  const prefs = prefIntensities(q);
+  if (prefs.length === 0) return null;
+  const shown = limit ? prefs.slice(0, limit) : prefs;
   return (
-    <div className="space-y-2 bg-slate-950/60 px-3 py-2 text-xs text-slate-300">
-      <div className="grid grid-cols-3 gap-1">
-        <div>
-          <div className="text-slate-500">M</div>
-          <div className="text-base font-semibold">{q.hypocenter?.magnitude?.toFixed(1) ?? '-'}</div>
+    <ul className="flex flex-wrap gap-1 text-xs">
+      {shown.map(([pref, i]) => (
+        <li key={pref} className="flex items-center gap-1 rounded bg-slate-800/80 py-0.5 pr-2 pl-0.5">
+          <IntensityBadge value={i} size="sm" />
+          {pref}
+        </li>
+      ))}
+      {limit && prefs.length > limit && <li className="self-center text-slate-500">ほか{prefs.length - limit}件</li>}
+    </ul>
+  );
+}
+
+/** 最新の地震。タップしなくても規模・深さ・震度が読めるよう大きく表示する */
+export function LatestQuake({ q, selected, onSelect }: { q: QuakeEvent; selected: boolean; onSelect: (k: string | null) => void }) {
+  const color = q.maxIntensity ? INTENSITY_COLOR[q.maxIntensity] : { bg: '#334155', fg: '#e2e8f0' };
+  const tsunami = TSUNAMI_TEXT[q.tsunami];
+  const tsunamiAlert = q.tsunami === 'warning' || q.tsunami === 'watch';
+  return (
+    <Panel title="最新の地震" right={q.source === 'demo' ? <span className="text-amber-400">デモ</span> : undefined} className="shrink-0">
+      <button
+        type="button"
+        onClick={() => onSelect(selected ? null : q.eventKey)}
+        className={`block w-full space-y-2.5 p-3 text-left hover:bg-slate-800/40 ${selected ? 'bg-slate-800/50' : ''}`}
+      >
+        <div className="flex items-center justify-between rounded-md px-4 py-2" style={{ backgroundColor: color.bg, color: color.fg }}>
+          <span className="text-lg font-semibold">最大震度</span>
+          <span className="text-4xl leading-none font-bold">{q.maxIntensity ? INTENSITY_LABEL[q.maxIntensity] : '-'}</span>
         </div>
         <div>
-          <div className="text-slate-500">深さ</div>
-          <div className="text-base font-semibold">
-            {q.hypocenter?.depthKm == null ? '-' : q.hypocenter.depthKm === 0 ? 'ごく浅い' : `${q.hypocenter.depthKm}km`}
+          <div className="text-xs text-slate-400">{formatQuakeTime(q.originTime)}</div>
+          <div className="text-xl leading-tight font-bold text-white">{q.hypocenter?.name || '震源調査中'}</div>
+        </div>
+        <dl className="grid grid-cols-2 gap-2">
+          <div className="rounded bg-slate-800/70 px-3 py-1.5">
+            <dt className="text-xs text-slate-400">マグニチュード</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{q.hypocenter?.magnitude?.toFixed(1) ?? '-'}</dd>
           </div>
-        </div>
-        <div>
-          <div className="text-slate-500">最大震度</div>
-          <div className="text-base font-semibold">{q.maxIntensity ? INTENSITY_LABEL[q.maxIntensity] : '-'}</div>
-        </div>
-      </div>
-      {tsunami && <div className={q.tsunami === 'warning' || q.tsunami === 'watch' ? 'font-semibold text-red-400' : ''}>{tsunami}</div>}
-      {sorted.length > 0 && (
-        <ul className="flex flex-wrap gap-1">
-          {sorted.map(([pref, i]) => (
-            <li key={pref} className="flex items-center gap-1 rounded bg-slate-800 py-0.5 pr-2 pl-0.5">
-              <IntensityBadge value={i} size="sm" />
-              {pref}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+          <div className="rounded bg-slate-800/70 px-3 py-1.5">
+            <dt className="text-xs text-slate-400">深さ</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{formatDepth(q.hypocenter?.depthKm)}</dd>
+          </div>
+        </dl>
+        {tsunami && (
+          <div className={`rounded px-3 py-1.5 text-center text-sm font-semibold ${tsunamiAlert ? 'bg-red-700 text-white' : 'bg-slate-800/70 text-slate-200'}`}>
+            {tsunami}
+          </div>
+        )}
+        <PrefChips q={q} limit={selected ? undefined : 6} />
+      </button>
+    </Panel>
   );
 }
 
 export function QuakeList({ quakes, selectedKey, onSelect }: { quakes: QuakeEvent[]; selectedKey: string | null; onSelect: (k: string | null) => void }) {
   const now = useNow(30_000);
   return (
-    <Panel title="地震情報" right={`${quakes.length}件`} className="max-h-[70vh] min-h-64 flex-1 lg:max-h-none">
+    <Panel title="地震履歴" right={`${quakes.length}件`} className="max-h-[70vh] min-h-48 flex-1 lg:max-h-none lg:min-h-24">
       {quakes.length === 0 && <p className="p-3 text-sm text-slate-500">受信待ち…</p>}
       <ul className="divide-y divide-slate-800">
         {quakes.map((q) => {
@@ -77,13 +103,21 @@ export function QuakeList({ quakes, selectedKey, onSelect }: { quakes: QuakeEven
                     {q.hypocenter?.name || '震源調査中'}
                   </div>
                   <div className="text-xs text-slate-400">
-                    {formatTime(q.originTime)}
-                    {q.hypocenter?.magnitude != null && ` ・ M${q.hypocenter.magnitude.toFixed(1)}`}
+                    {formatQuakeTime(q.originTime)}
                     <span className="ml-1 text-slate-500">（{formatAgo(q.originTime, now)}）</span>
                   </div>
                 </div>
+                <div className="shrink-0 text-right tabular-nums">
+                  <div className="text-sm font-semibold text-slate-100">M{q.hypocenter?.magnitude?.toFixed(1) ?? '-'}</div>
+                  <div className="text-xs text-slate-400">{formatDepth(q.hypocenter?.depthKm)}</div>
+                </div>
               </button>
-              {selected && <QuakeDetail q={q} />}
+              {selected && (
+                <div className="bg-slate-950/60 px-3 py-2">
+                  {TSUNAMI_TEXT[q.tsunami] && <p className="mb-1.5 text-xs text-slate-300">{TSUNAMI_TEXT[q.tsunami]}</p>}
+                  <PrefChips q={q} />
+                </div>
+              )}
             </li>
           );
         })}

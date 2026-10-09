@@ -17,7 +17,7 @@ export function StatusBar({ conn, demoActive, onDemo }: { conn: EventState['conn
   const clock = clockParts(now);
   const wake = useWakeLock();
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-800 bg-slate-950 px-4 py-2.5 sm:px-5 sm:py-3">
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-white/10 bg-slate-950/55 px-4 shadow-[0_1px_12px_rgb(0_0_0/0.25)] backdrop-blur-md backdrop-saturate-150 py-2.5 sm:px-5 sm:py-3">
       <h1 className="clock text-base font-medium tracking-[0.2em] text-slate-300">防災モニター</h1>
       <time className="clock flex items-baseline gap-3 text-white" dateTime={new Date(now).toISOString()}>
         <span className="text-lg font-light tracking-wider text-slate-300 sm:text-xl">
