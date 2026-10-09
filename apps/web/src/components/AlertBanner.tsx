@@ -51,7 +51,7 @@ export function AlertBanner({ alerts }: { alerts: Alert[] }) {
       {alerts.map((a) => (
         <div
           key={a.key}
-          className={`px-4 py-2 text-sm font-bold sm:text-base ${a.level === 'critical' ? 'alert-critical bg-red-700/85 text-white backdrop-blur-md' : 'bg-amber-500/85 text-black backdrop-blur-md'}`}
+          className={`px-4 py-2 text-sm font-bold sm:text-base ${a.level === 'critical' ? 'alert-critical bg-red-700/85 text-white backdrop-blur-2xl' : 'bg-amber-500/85 text-black backdrop-blur-2xl'}`}
         >
           ⚠ {a.text}
         </div>

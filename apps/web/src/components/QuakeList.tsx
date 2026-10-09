@@ -41,7 +41,13 @@ function PrefChips({ q, limit }: { q: QuakeEvent; limit?: number }) {
 }
 
 /** 最新の地震。タップしなくても規模・深さ・震度が読めるよう大きく表示する */
-export function LatestQuake({ q, selected, onSelect }: { q: QuakeEvent; selected: boolean; onSelect: (k: string | null) => void }) {
+interface LatestQuakeProps {
+  q: QuakeEvent;
+  selected: boolean;
+  onSelect: (k: string | null) => void;
+}
+
+export function LatestQuake({ q, selected, onSelect }: LatestQuakeProps) {
   const color = q.maxIntensity ? INTENSITY_COLOR[q.maxIntensity] : { bg: '#334155', fg: '#e2e8f0' };
   const tsunami = TSUNAMI_TEXT[q.tsunami];
   const tsunamiAlert = q.tsunami === 'warning' || q.tsunami === 'watch';
@@ -125,3 +131,4 @@ export function QuakeList({ quakes, selectedKey, onSelect }: { quakes: QuakeEven
     </Panel>
   );
 }
+

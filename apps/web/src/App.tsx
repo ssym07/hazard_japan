@@ -2,9 +2,8 @@ import type { LatLng } from '@hazard/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AlertBanner, collectAlerts } from './components/AlertBanner';
 import { CameraPanel, cameras, useCameraSelection } from './components/CameraPanel';
-import { EewPanel } from './components/EewPanel';
 import { NewsTicker } from './components/NewsTicker';
-import { LatestQuake, QuakeList } from './components/QuakeList';
+import { QuakeColumn } from './components/QuakeColumn';
 import { StatusBar } from './components/StatusBar';
 import { TsunamiPanel } from './components/TsunamiPanel';
 import { WaveformPanel } from './components/WaveformPanel';
@@ -87,11 +86,7 @@ export function App() {
           />
         </div>
 
-        <aside className="flex flex-col gap-2 p-2 lg:pointer-events-none lg:absolute lg:top-[calc(var(--header-h)+0.75rem)] lg:bottom-14 lg:left-3 lg:w-[22rem] lg:p-0 [&>*]:pointer-events-auto">
-          <EewPanel eews={eews} />
-          {quakes[0] && <LatestQuake q={quakes[0]} selected={quakes[0].eventKey === selectedKey} onSelect={select} />}
-          <QuakeList quakes={quakes.slice(1)} selectedKey={selectedKey} onSelect={select} />
-        </aside>
+        <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />
 
         <aside className="flex flex-col gap-2 p-2 lg:absolute lg:top-[calc(var(--header-h)+0.75rem)] lg:right-3 lg:max-h-[calc(100%-var(--header-h)-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
           <div id="camera-panel" className="scroll-mt-2">
