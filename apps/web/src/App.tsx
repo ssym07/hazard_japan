@@ -1,7 +1,7 @@
 import type { LatLng } from '@hazard/shared';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { AlertBanner, collectAlerts } from './components/AlertBanner';
-import { CameraPanel } from './components/CameraPanel';
+import { CameraPanel, cameras, useCameraSelection } from './components/CameraPanel';
 import { EewPanel } from './components/EewPanel';
 import { NewsTicker } from './components/NewsTicker';
 import { QuakeList } from './components/QuakeList';
@@ -40,26 +40,48 @@ export function App() {
     [focusLat, focusLng],
   );
 
+  const camera = useCameraSelection(focus);
+  const chooseCamera = useCallback(
+    (id: string) => {
+      camera.choose(id);
+      // スマホではカメラが地図の下にあるので、選んだら見える位置までスクロールする
+      if (!window.matchMedia('(min-width: 1024px)').matches) {
+        document.getElementById('camera-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [camera.choose],
+  );
+
   return (
     <div className="flex h-dvh flex-col bg-slate-950 text-slate-100">
       <StatusBar conn={conn} demoActive={demoActive} onDemo={demoActive ? clearDemo : injectDemo} />
       <AlertBanner alerts={alerts} />
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2 lg:content-stretch overflow-y-auto p-2 lg:grid-cols-[minmax(280px,22rem)_1fr_minmax(300px,26rem)] lg:overflow-hidden">
-        {/* 地図: スマホでは最上段、PC では中央 */}
-        <div className="relative h-[55vh] min-h-80 overflow-hidden rounded-lg border border-slate-800 lg:order-2 lg:h-auto">
-          <MapView quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} />
+      {/* PC: 地図を全面に敷き、左右のパネルを重ねる ／ スマホ: 地図の下にパネルを縦に並べる */}
+      <main className="relative min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
+        <div className="h-[62vh] min-h-80 lg:absolute lg:inset-0 lg:h-auto">
+          <MapView
+            quakes={quakes}
+            eews={eews}
+            selectedKey={selectedKey}
+            onSelect={select}
+            cameras={cameras}
+            activeCameraId={camera.active?.id}
+            onCameraSelect={chooseCamera}
+          />
         </div>
 
-        <aside className="flex flex-col gap-2 lg:order-1 lg:min-h-0">
+        <aside className="flex flex-col gap-2 p-2 lg:pointer-events-none lg:absolute lg:top-3 lg:bottom-14 lg:left-3 lg:w-[22rem] lg:p-0 [&>*]:pointer-events-auto">
           <EewPanel eews={eews} />
           <QuakeList quakes={quakes} selectedKey={selectedKey} onSelect={select} />
         </aside>
 
-        <aside className="flex flex-col gap-2 lg:order-3 lg:min-h-0 lg:overflow-y-auto">
-          <CameraPanel focus={focus} />
+        <aside className="flex flex-col gap-2 p-2 lg:absolute lg:top-3 lg:right-3 lg:max-h-[calc(100%-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
+          <div id="camera-panel" className="scroll-mt-2">
+            <CameraPanel sorted={camera.sorted} active={camera.active} onChoose={camera.choose} nearest={focus != null} />
+          </div>
           <TsunamiPanel tsunami={tsunami} />
-          <section className="rounded-lg border border-slate-800 bg-slate-900/80 p-3 text-xs text-slate-400">
+          <section className="rounded-lg border border-slate-700/60 bg-slate-900/85 p-3 text-xs text-slate-400 shadow-lg backdrop-blur">
             <h2 className="mb-1 font-semibold text-slate-300">土砂災害</h2>
             未実装（フェーズ4で気象庁キキクルを表示予定）
           </section>
@@ -69,7 +91,7 @@ export function App() {
       <footer className="border-t border-slate-800 bg-slate-950">
         <NewsTicker news={news} />
         <p className="px-3 pb-1 text-[10px] text-slate-500">
-          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地理院タイル ／ NHK ニュース。本画面は公式の警報ではありません。
+          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ NHK ニュース ／ ライブカメラは各配信元。本画面は公式の警報ではありません。
         </p>
       </footer>
     </div>

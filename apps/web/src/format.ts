@@ -6,21 +6,32 @@ const timeFmt = new Intl.DateTimeFormat('ja-JP', {
   minute: '2-digit',
 });
 
-const clockFmt = new Intl.DateTimeFormat('ja-JP', {
+const clockDateFmt = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
+  weekday: 'short',
+});
+
+const clockTimeFmt = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
+  hourCycle: 'h23',
 });
 
 const hmFmt = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
 
 /** "10/9 11:12" */
 export const formatTime = (iso: string) => timeFmt.format(new Date(iso));
-export const formatClock = (ms: number) => clockFmt.format(new Date(ms));
+/** { date: "2026.10.09", weekday: "木", time: "17:09:26" } */
+export function clockParts(ms: number) {
+  const d = new Date(ms);
+  const parts = Object.fromEntries(clockDateFmt.formatToParts(d).map((p) => [p.type, p.value]));
+  return { date: `${parts.year}.${parts.month}.${parts.day}`, weekday: parts.weekday ?? '', time: clockTimeFmt.format(d) };
+}
 export const formatHM = (iso: string) => hmFmt.format(new Date(iso));
 
 export function formatAgo(iso: string, now: number) {

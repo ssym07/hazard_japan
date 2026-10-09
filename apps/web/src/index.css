@@ -2,6 +2,7 @@
 
 :root {
   color-scheme: dark;
+  --font-display: 'Noto Sans JP', 'Hiragino Sans', system-ui, sans-serif;
   font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
 }
 
@@ -57,11 +58,74 @@ body {
   }
 }
 
-/* MapLibre の出典表記をダークテーマに合わせる */
-.maplibregl-ctrl-attrib {
-  background: rgb(2 6 23 / 0.7) !important;
-  color: #94a3b8;
+/* 地図上のライブカメラ
+   .camera-marker は MapLibre が transform で座標に追従させるため、
+   transform / transition は内側の .camera-marker__icon にだけ指定する */
+.camera-marker {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-.maplibregl-ctrl-attrib a {
-  color: #cbd5e1;
+.camera-marker.is-active {
+  z-index: 1;
+}
+.camera-marker__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  /* 震源（丸）と区別するため角丸の四角にする */
+  border-radius: 6px;
+  border: 1.5px solid rgb(255 255 255 / 0.9);
+  background: #334155;
+  color: #f8fafc;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  opacity: 0.9;
+  transition:
+    transform 0.15s,
+    background-color 0.15s,
+    opacity 0.15s;
+}
+.camera-marker:hover .camera-marker__icon {
+  transform: scale(1.15);
+  opacity: 1;
+}
+.camera-marker.is-active .camera-marker__icon {
+  background: #f59e0b;
+  border-color: #fff;
+  color: #111;
+  opacity: 1;
+  transform: scale(1.3);
+}
+
+/* 広域表示: カメラは小さな四角のみ（選択中は除く） */
+.cams-compact .camera-marker:not(.is-active) .camera-marker__icon {
+  width: 10px;
+  height: 10px;
+  border-width: 1px;
+  border-radius: 2px;
+  opacity: 0.75;
+}
+.cams-compact .camera-marker:not(.is-active) svg {
+  display: none;
+}
+
+.map-btn {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  color: #e2e8f0;
+}
+.map-btn:hover {
+  background: #1e293b;
+}
+
+/* ヘッダーの時計 */
+.clock {
+  font-family: var(--font-display);
+  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
 }

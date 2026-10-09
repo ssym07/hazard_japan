@@ -1,4 +1,4 @@
-import { formatClock } from '../format';
+import { clockParts } from '../format';
 import { useNow } from '../hooks/useNow';
 import { useWakeLock } from '../hooks/useWakeLock';
 import type { ConnState, EventState } from '../stores/events';
@@ -14,11 +14,18 @@ const LABEL: Record<keyof EventState['conn'], string> = { p2p: 'P2P', wolfx: 'Wo
 
 export function StatusBar({ conn, demoActive, onDemo }: { conn: EventState['conn']; demoActive: boolean; onDemo: () => void }) {
   const now = useNow(1000);
+  const clock = clockParts(now);
   const wake = useWakeLock();
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-800 bg-slate-950 px-4 py-2">
-      <h1 className="text-base font-bold tracking-wider">防災モニター</h1>
-      <time className="font-mono text-sm text-slate-300 tabular-nums">{formatClock(now)}</time>
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-800 bg-slate-950 px-4 py-2.5 sm:px-5 sm:py-3">
+      <h1 className="clock text-base font-medium tracking-[0.2em] text-slate-300">防災モニター</h1>
+      <time className="clock flex items-baseline gap-3 text-white" dateTime={new Date(now).toISOString()}>
+        <span className="text-lg font-light tracking-wider text-slate-300 sm:text-xl">
+          {clock.date}
+          <span className="ml-1.5 text-sm text-slate-400">({clock.weekday})</span>
+        </span>
+        <span className="text-4xl leading-none font-extralight tracking-wide sm:text-5xl">{clock.time}</span>
+      </time>
       <div className="flex items-center gap-3 text-xs text-slate-400">
         {(Object.keys(conn) as (keyof EventState['conn'])[]).map((k) => (
           <span key={k} className="flex items-center gap-1" title={conn[k]}>

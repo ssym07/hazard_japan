@@ -1,5 +1,5 @@
 import type { LatLng } from '@hazard/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import camerasJson from '../../../../data/cameras.json';
 import { Panel } from './Panel';
 
@@ -16,7 +16,7 @@ export interface Camera {
   tags?: string[];
 }
 
-const cameras = camerasJson as Camera[];
+export const cameras = camerasJson as Camera[];
 const STORAGE_KEY = 'hazard:camera';
 
 function loadSaved(): string | undefined {
@@ -39,28 +39,41 @@ function dist(a: LatLng, c: Camera) {
   return Math.hypot(dx, a.lat - c.lat);
 }
 
-/** focus（重大イベントの震源）が変わると最寄りのカメラへ自動で切り替える */
-export function CameraPanel({ focus }: { focus: LatLng | null }) {
+/**
+ * 表示中のカメラ。平常時は最後に手動で選んだもの、
+ * focus（重大イベントの震源）が変わると最寄りのカメラへ自動で切り替える。
+ */
+export function useCameraSelection(focus: LatLng | null) {
   const sorted = useMemo(() => (focus ? [...cameras].sort((a, b) => dist(focus, a) - dist(focus, b)) : cameras), [focus]);
-  // 平常時は最後に手動で選んだカメラを表示する
   const [activeId, setActiveId] = useState<string | undefined>(() => loadSaved() ?? sorted[0]?.id);
-  const choose = (id: string) => {
+
+  useEffect(() => {
+    if (focus && sorted[0]) setActiveId(sorted[0].id);
+  }, [focus, sorted]);
+
+  const choose = useCallback((id: string) => {
     setActiveId(id);
     try {
       localStorage.setItem(STORAGE_KEY, id);
     } catch {
       // 保存できなくても表示は続ける
     }
-  };
-
-  useEffect(() => {
-    if (focus && sorted[0]) setActiveId(sorted[0].id);
-  }, [focus, sorted]);
+  }, []);
 
   const active = cameras.find((c) => c.id === activeId) ?? sorted[0];
+  return { sorted, active, choose };
+}
 
+interface Props {
+  sorted: Camera[];
+  active: Camera | undefined;
+  onChoose: (id: string) => void;
+  nearest: boolean;
+}
+
+export function CameraPanel({ sorted, active, onChoose, nearest }: Props) {
   return (
-    <Panel title="ライブカメラ" right={focus ? '震源に近い順' : undefined} className="shrink-0">
+    <Panel title="ライブカメラ" right={nearest ? '震源に近い順' : '地図のカメラをタップで切替'} className="shrink-0">
       {!active ? (
         <div className="p-3 text-sm text-slate-400">
           カメラが未設定です。<code className="rounded bg-slate-800 px-1">data/cameras.json</code> に YouTube ライブを追加してください。
@@ -87,7 +100,7 @@ export function CameraPanel({ focus }: { focus: LatLng | null }) {
               <li key={c.id}>
                 <button
                   type="button"
-                  onClick={() => choose(c.id)}
+                  onClick={() => onChoose(c.id)}
                   className={`rounded px-2 py-1 text-xs ${c.id === active.id ? 'bg-sky-700 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
                 >
                   {c.name}

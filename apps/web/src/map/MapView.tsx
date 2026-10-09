@@ -1,31 +1,10 @@
 import { INTENSITY_COLOR, type EewEvent, type Intensity, type QuakeEvent } from '@hazard/shared';
-import maplibregl, { type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { Protocol } from 'pmtiles';
 import { useEffect, useRef, useState } from 'react';
-
-const STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    gsi: {
-      type: 'raster',
-      tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      minzoom: 2,
-      maxzoom: 18,
-      attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">地理院タイル</a>',
-    },
-  },
-  layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': '#0b0f14' } },
-    {
-      id: 'gsi',
-      type: 'raster',
-      source: 'gsi',
-      // ダークテーマに馴染むよう淡色地図を暗く落とす
-      paint: { 'raster-brightness-max': 0.45, 'raster-saturation': -0.6, 'raster-contrast': 0.15 },
-    },
-  ],
-};
+import type { Camera } from '../components/CameraPanel';
+import { loadStyle, MAP_STYLES, type MapStyleId } from './styles';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
 const colorExpr = [
@@ -36,15 +15,42 @@ const colorExpr = [
 ] as unknown as maplibregl.ExpressionSpecification;
 
 const JAPAN_BOUNDS: [[number, number], [number, number]] = [
-  [122, 24],
-  [149, 46],
+  [123, 24],
+  [148, 45.5],
 ];
+
+const STYLE_KEY = 'hazard:map-style';
+
+// 地理院の最適化ベクトルタイルは PMTiles 形式で配信される
+maplibregl.addProtocol('pmtiles', new Protocol().tile);
+
+/** PC では左右のパネルが地図に重なるため、その分だけ地図の中心をずらす */
+function panelPadding(): maplibregl.PaddingOptions {
+  const lg = window.matchMedia('(min-width: 1024px)').matches;
+  return lg ? { left: 380, right: 440, top: 16, bottom: 56 } : { left: 8, right: 8, top: 8, bottom: 48 };
+}
+
+function initialStyle(): MapStyleId {
+  // ?map=dark のように URL でも指定できる
+  const fromUrl = new URLSearchParams(location.search).get('map');
+  if (fromUrl && fromUrl in MAP_STYLES) return fromUrl as MapStyleId;
+  try {
+    const s = localStorage.getItem(STYLE_KEY);
+    if (s && s in MAP_STYLES) return s as MapStyleId;
+  } catch {
+    // 既定値を使う
+  }
+  return 'light';
+}
 
 interface Props {
   quakes: QuakeEvent[];
   eews: EewEvent[];
   selectedKey: string | null;
   onSelect: (eventKey: string) => void;
+  cameras: Camera[];
+  activeCameraId: string | undefined;
+  onCameraSelect: (id: string) => void;
 }
 
 function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSON.FeatureCollection {
@@ -72,69 +78,124 @@ function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSO
   };
 }
 
-export function MapView({ quakes, eews, selectedKey, onSelect }: Props) {
+/** スタイル読み込みのたびに震源レイヤーを追加し直す */
+function addOverlays(map: maplibregl.Map) {
+  map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'quake-halo',
+    type: 'circle',
+    source: 'quakes',
+    filter: ['any', ['get', 'latest'], ['get', 'selected']],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['get', 'magnitude'], 2, 10, 7, 30],
+      'circle-color': 'transparent',
+      'circle-stroke-color': '#ef4444',
+      'circle-stroke-width': 2.5,
+    },
+  });
+  map.addLayer({
+    id: 'quake-circles',
+    type: 'circle',
+    source: 'quakes',
+    layout: { 'circle-sort-key': ['get', 'order'] },
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['get', 'magnitude'], 2, 4, 7, 20],
+      'circle-color': colorExpr,
+      'circle-opacity': 0.9,
+      'circle-stroke-color': '#ffffff',
+      'circle-stroke-width': 1.5,
+    },
+  });
+  // 中心点を打って「震源（照準）」として読めるようにし、カメラの四角いピンと区別する
+  map.addLayer({
+    id: 'quake-center',
+    type: 'circle',
+    source: 'quakes',
+    layout: { 'circle-sort-key': ['get', 'order'] },
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['get', 'magnitude'], 2, 1.2, 7, 3],
+      'circle-color': '#0f172a',
+    },
+  });
+}
+
+const CAMERA_ICON =
+  '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l3.4-2.3A1 1 0 0 1 22 8v8a1 1 0 0 1-1.6.8L17 14.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>';
+
+export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const eewMarkers = useRef<maplibregl.Marker[]>([]);
+  const cameraMarkers = useRef(new Map<string, HTMLButtonElement>());
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onCameraSelectRef = useRef(onCameraSelect);
+  onCameraSelectRef.current = onCameraSelect;
   const [ready, setReady] = useState(false);
+  const [styleId, setStyleId] = useState<MapStyleId>(initialStyle);
 
   useEffect(() => {
     const map = new maplibregl.Map({
       container: container.current!,
-      style: STYLE,
-      bounds: JAPAN_BOUNDS,
-      fitBoundsOptions: { padding: 8 },
+      style: { version: 8, sources: {}, layers: [] },
+      center: [137, 37],
+      zoom: 4,
       maxBounds: [
-        [105, 15],
-        [165, 55],
+        [100, 10],
+        [170, 58],
       ],
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    map.on('load', () => {
-      map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({
-        id: 'quake-halo',
-        type: 'circle',
-        source: 'quakes',
-        filter: ['any', ['get', 'latest'], ['get', 'selected']],
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['get', 'magnitude'], 2, 10, 7, 30],
-          'circle-color': 'transparent',
-          'circle-stroke-color': '#f87171',
-          'circle-stroke-width': 2,
-        },
-      });
-      map.addLayer({
-        id: 'quake-circles',
-        type: 'circle',
-        source: 'quakes',
-        layout: { 'circle-sort-key': ['get', 'order'] },
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['get', 'magnitude'], 2, 4, 7, 20],
-          'circle-color': colorExpr,
-          'circle-opacity': 0.85,
-          'circle-stroke-color': '#0b0f14',
-          'circle-stroke-width': 1,
-        },
-      });
-      map.on('click', 'quake-circles', (e) => {
-        const key = e.features?.[0]?.properties?.eventKey as string | undefined;
-        if (key) onSelectRef.current(key);
-      });
-      map.on('mouseenter', 'quake-circles', () => (map.getCanvas().style.cursor = 'pointer'));
-      map.on('mouseleave', 'quake-circles', () => (map.getCanvas().style.cursor = ''));
-      mapRef.current = map;
+    map.setPadding(panelPadding());
+    map.fitBounds(JAPAN_BOUNDS, { animate: false });
+    // 初期化時はコンテナの寸法が確定していないことがあるため、読み込み後に合わせ直す
+    map.once('load', () => {
+      map.resize();
+      map.fitBounds(JAPAN_BOUNDS, { animate: false });
+    });
+    map.on('style.load', () => {
+      addOverlays(map);
       setReady(true);
     });
+    // レイヤー指定のイベントはスタイルを切り替えても残るので、ここで 1 回だけ登録する
+    map.on('click', 'quake-circles', (e) => {
+      const key = e.features?.[0]?.properties?.eventKey as string | undefined;
+      if (key) onSelectRef.current(key);
+    });
+    map.on('mouseenter', 'quake-circles', () => (map.getCanvas().style.cursor = 'pointer'));
+    map.on('mouseleave', 'quake-circles', () => (map.getCanvas().style.cursor = ''));
+    // 広域表示ではカメラを小さな点にして、震源の表示を優先する
+    const updateCameraDensity = () => map.getContainer().classList.toggle('cams-compact', map.getZoom() < 5.8);
+    map.on('zoom', updateCameraDensity);
+    updateCameraDensity();
+    const onResize = () => map.setPadding(panelPadding());
+    window.addEventListener('resize', onResize);
+    mapRef.current = map;
     return () => {
+      window.removeEventListener('resize', onResize);
       mapRef.current = null;
       setReady(false);
       map.remove();
     };
   }, []);
+
+  // 地図スタイルの切替
+  useEffect(() => {
+    let cancelled = false;
+    loadStyle(styleId).then((style) => {
+      if (cancelled || !mapRef.current) return;
+      setReady(false);
+      mapRef.current.setStyle(style);
+    });
+    try {
+      localStorage.setItem(STYLE_KEY, styleId);
+    } catch {
+      // 保存できなくても切替は有効
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [styleId]);
 
   // 震源の更新
   useEffect(() => {
@@ -157,7 +218,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect }: Props) {
     eewMarkers.current.forEach((m) => m.remove());
     eewMarkers.current = [];
     const map = mapRef.current;
-    if (!ready || !map) return;
+    if (!map) return;
     for (const e of eews) {
       if (!e.hypocenter) continue;
       const el = document.createElement('div');
@@ -167,7 +228,71 @@ export function MapView({ quakes, eews, selectedKey, onSelect }: Props) {
         new maplibregl.Marker({ element: el }).setLngLat([e.hypocenter.position.lng, e.hypocenter.position.lat]).addTo(map),
       );
     }
-  }, [ready, eews]);
+  }, [eews]);
 
-  return <div ref={container} className="h-full w-full" />;
+  // ライブカメラの位置（HTML マーカーはスタイル切替の影響を受けない）
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const markers = cameras.map((c) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'camera-marker';
+      el.title = `${c.pref} ${c.name}`;
+      el.setAttribute('aria-label', `ライブカメラ: ${c.name}`);
+      // 外側の要素は MapLibre が transform で位置合わせするため、見た目は内側の要素に持たせる
+      el.innerHTML = `<span class="camera-marker__icon">${CAMERA_ICON}</span>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onCameraSelectRef.current(c.id);
+      });
+      cameraMarkers.current.set(c.id, el);
+      return new maplibregl.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(map);
+    });
+    return () => {
+      markers.forEach((m) => m.remove());
+      cameraMarkers.current.clear();
+    };
+  }, [cameras]);
+
+  useEffect(() => {
+    cameraMarkers.current.forEach((el, id) => el.classList.toggle('is-active', id === activeCameraId));
+  }, [activeCameraId, cameras]);
+
+  return (
+    <div className="relative h-full w-full">
+      <div ref={container} className="h-full w-full" />
+      {/* 地図操作と出典。PC では左右のパネルに隠れないよう下中央に置く */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-col items-center gap-1 px-2">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-slate-900/85 p-1 text-xs shadow-lg backdrop-blur">
+          <button type="button" aria-label="拡大" onClick={() => mapRef.current?.zoomIn()} className="map-btn">
+            ＋
+          </button>
+          <button type="button" aria-label="縮小" onClick={() => mapRef.current?.zoomOut()} className="map-btn">
+            －
+          </button>
+          <button
+            type="button"
+            aria-label="日本全体を表示"
+            onClick={() => mapRef.current?.fitBounds(JAPAN_BOUNDS)}
+            className="map-btn px-2"
+          >
+            全国
+          </button>
+          <span className="mx-1 h-4 w-px bg-slate-700" />
+          {(Object.keys(MAP_STYLES) as MapStyleId[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setStyleId(id)}
+              className={`rounded-full px-2.5 py-1 ${id === styleId ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
+            >
+              {MAP_STYLES[id].label}
+            </button>
+          ))}
+        </div>
+        <p className="pointer-events-auto rounded bg-slate-950/60 px-2 text-[10px] text-slate-300">{MAP_STYLES[styleId].attribution}</p>
+      </div>
+    </div>
+  );
 }
