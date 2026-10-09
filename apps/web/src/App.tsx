@@ -91,9 +91,11 @@ export function App() {
         <AlertBanner alerts={alerts} />
       </div>
 
-      {/* PC: 地図を全面に敷き、左右のパネルを重ねる ／ スマホ: 地図の下にパネルを縦に並べる */}
-      <main className="relative min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
-        <div className="h-[62vh] min-h-80 lg:absolute lg:inset-0 lg:h-auto">
+      {/* PC: 地図を全面に敷き、左右のパネルを重ねる
+          スマホ: 2 列のグリッド。最新の地震を地図の左横に置き、それ以外は横幅いっぱいに並べる
+          （緊急地震速報 → 最新の地震｜地図 → カメラ → 津波 → 地震履歴 → 波形） */}
+      <main className="relative min-h-0 flex-1 overflow-y-auto max-lg:grid max-lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] max-lg:content-start max-lg:gap-2 max-lg:p-2 max-lg:pt-[calc(var(--header-h)+0.5rem)] lg:overflow-hidden">
+        <div className="h-[45dvh] min-h-64 shrink-0 overflow-hidden max-lg:order-3 max-lg:rounded-lg max-lg:border max-lg:border-slate-700/60 lg:absolute lg:inset-0 lg:h-auto">
           <MapView
             quakes={quakes}
             eews={eews}
@@ -110,18 +112,26 @@ export function App() {
         <QuakeAlert quakes={quakes} eews={eews} />
         <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />
 
-        <aside className="flex flex-col gap-2 p-2 lg:absolute lg:top-[calc(var(--header-h)+0.75rem)] lg:right-3 lg:max-h-[calc(100%-var(--header-h)-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
-          <div id="camera-panel" className="scroll-mt-2">
+        <aside className="max-lg:contents lg:absolute lg:flex lg:flex-col lg:gap-2 lg:top-[calc(var(--header-h)+0.75rem)] lg:right-3 lg:max-h-[calc(100%-var(--header-h)-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
+          <div id="camera-panel" className="scroll-mt-[calc(var(--header-h)+0.5rem)] max-lg:order-4 max-lg:col-span-2">
             <CameraPanel sorted={camera.sorted} active={camera.active} onChoose={camera.choose} nearest={focus != null} />
           </div>
-          <TsunamiPanel tsunami={tsunami} />
-          <WaveformPanel />
+          <div className="max-lg:order-5 max-lg:col-span-2">
+            <TsunamiPanel tsunami={tsunami} />
+          </div>
+          <div className="max-lg:order-7 max-lg:col-span-2">
+            <WaveformPanel />
+          </div>
         </aside>
       </main>
 
       <footer className="border-t border-slate-800 bg-slate-950">
         <NewsTicker news={news} />
-        <p className="px-3 pb-1 text-[10px] text-slate-500">
+        {/* スマホでは 1 行に省略し、タップで全文を表示する */}
+        <p
+          onClick={(e) => e.currentTarget.classList.toggle('max-lg:line-clamp-1')}
+          className="px-3 pb-1 text-[10px] text-slate-500 max-lg:line-clamp-1"
+        >
           出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: NHK・Yahoo!・朝日・毎日・Google ニュース ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
         </p>
       </footer>

@@ -31,7 +31,8 @@ function headerHeight() {
 function panelPadding(): maplibregl.PaddingOptions {
   const lg = window.matchMedia('(min-width: 1024px)').matches;
   const top = headerHeight();
-  return lg ? { left: 380, right: 440, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: top + 8, bottom: 48 };
+  // スマホでは地図がヘッダーの下に置かれるので、ヘッダー分の余白は不要
+  return lg ? { left: 380, right: 440, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: 8, bottom: 48 };
 }
 
 interface Props {

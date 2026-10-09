@@ -45,39 +45,49 @@ interface LatestQuakeProps {
   q: QuakeEvent;
   selected: boolean;
   onSelect: (k: string | null) => void;
+  className?: string;
 }
 
-export function LatestQuake({ q, selected, onSelect }: LatestQuakeProps) {
+/**
+ * 最新の地震。タップしなくても規模・深さ・震度が読めるよう大きく表示する。
+ * スマホでは地図の左横の細い列に収まるよう、文字や余白を小さくする。
+ */
+export function LatestQuake({ q, selected, onSelect, className = '' }: LatestQuakeProps) {
   const color = q.maxIntensity ? INTENSITY_COLOR[q.maxIntensity] : { bg: '#334155', fg: '#e2e8f0' };
   const tsunami = TSUNAMI_TEXT[q.tsunami];
   const tsunamiAlert = q.tsunami === 'warning' || q.tsunami === 'watch';
   return (
-    <Panel title="最新の地震" right={q.source === 'demo' ? <span className="text-amber-400">デモ</span> : undefined} className="shrink-0">
+    <Panel title="最新の地震" right={q.source === 'demo' ? <span className="text-amber-400">デモ</span> : undefined} className={`shrink-0 ${className}`}>
       <button
         type="button"
         onClick={() => onSelect(selected ? null : q.eventKey)}
-        className={`block w-full space-y-2.5 p-3 text-left hover:bg-slate-800/40 ${selected ? 'bg-slate-800/50' : ''}`}
+        className={`block w-full space-y-2 p-2 text-left hover:bg-slate-800/40 lg:space-y-2.5 lg:p-3 ${selected ? 'bg-slate-800/50' : ''}`}
       >
-        <div className="flex items-center justify-between rounded-md px-4 py-2" style={{ backgroundColor: color.bg, color: color.fg }}>
-          <span className="text-lg font-semibold">最大震度</span>
+        <div
+          className="flex flex-col items-center rounded-md px-2 py-1.5 lg:flex-row lg:justify-between lg:px-4 lg:py-2"
+          style={{ backgroundColor: color.bg, color: color.fg }}
+        >
+          <span className="text-[10px] font-semibold lg:text-lg">最大震度</span>
           <span className="text-4xl leading-none font-bold">{q.maxIntensity ? INTENSITY_LABEL[q.maxIntensity] : '-'}</span>
         </div>
         <div>
-          <div className="text-xs text-slate-400">{formatQuakeTime(q.originTime)}</div>
-          <div className="text-xl leading-tight font-bold text-white">{q.hypocenter?.name || '震源調査中'}</div>
+          <div className="text-[10px] text-slate-400 lg:text-xs">{formatQuakeTime(q.originTime)}</div>
+          <div className="text-sm leading-tight font-bold text-white lg:text-xl">{q.hypocenter?.name || '震源調査中'}</div>
         </div>
-        <dl className="grid grid-cols-2 gap-2">
-          <div className="rounded bg-slate-800/70 px-3 py-1.5">
-            <dt className="text-xs text-slate-400">マグニチュード</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{q.hypocenter?.magnitude?.toFixed(1) ?? '-'}</dd>
+        <dl className="grid grid-cols-1 gap-1.5 lg:grid-cols-2 lg:gap-2">
+          <div className="rounded bg-slate-800/70 px-2 py-1 lg:px-3 lg:py-1.5">
+            <dt className="text-[10px] text-slate-400 lg:text-xs">マグニチュード</dt>
+            <dd className="text-lg leading-tight font-semibold tabular-nums lg:text-2xl">{q.hypocenter?.magnitude?.toFixed(1) ?? '-'}</dd>
           </div>
-          <div className="rounded bg-slate-800/70 px-3 py-1.5">
-            <dt className="text-xs text-slate-400">深さ</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{formatDepth(q.hypocenter?.depthKm)}</dd>
+          <div className="rounded bg-slate-800/70 px-2 py-1 lg:px-3 lg:py-1.5">
+            <dt className="text-[10px] text-slate-400 lg:text-xs">深さ</dt>
+            <dd className="text-lg leading-tight font-semibold tabular-nums lg:text-2xl">{formatDepth(q.hypocenter?.depthKm)}</dd>
           </div>
         </dl>
         {tsunami && (
-          <div className={`rounded px-3 py-1.5 text-center text-sm font-semibold ${tsunamiAlert ? 'bg-red-700 text-white' : 'bg-slate-800/70 text-slate-200'}`}>
+          <div
+            className={`rounded px-2 py-1 text-center text-[11px] font-semibold lg:px-3 lg:py-1.5 lg:text-sm ${tsunamiAlert ? 'bg-red-700 text-white' : 'bg-slate-800/70 text-slate-200'}`}
+          >
             {tsunami}
           </div>
         )}
@@ -87,10 +97,17 @@ export function LatestQuake({ q, selected, onSelect }: LatestQuakeProps) {
   );
 }
 
-export function QuakeList({ quakes, selectedKey, onSelect }: { quakes: QuakeEvent[]; selectedKey: string | null; onSelect: (k: string | null) => void }) {
+interface QuakeListProps {
+  quakes: QuakeEvent[];
+  selectedKey: string | null;
+  onSelect: (k: string | null) => void;
+  className?: string;
+}
+
+export function QuakeList({ quakes, selectedKey, onSelect, className = '' }: QuakeListProps) {
   const now = useNow(30_000);
   return (
-    <Panel title="地震履歴" right={`${quakes.length}件`} className="max-h-[70vh] min-h-48 flex-1 lg:max-h-none lg:min-h-24">
+    <Panel title="地震履歴" right={`${quakes.length}件`} className={`max-h-[70vh] min-h-48 flex-1 lg:max-h-none lg:min-h-24 ${className}`}>
       {quakes.length === 0 && <p className="p-3 text-sm text-slate-500">受信待ち…</p>}
       <ul className="divide-y divide-slate-800">
         {quakes.map((q) => {

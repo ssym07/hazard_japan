@@ -1,6 +1,7 @@
 import type { EewEvent, QuakeEvent } from '@hazard/shared';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { EewPanel } from './EewPanel';
+import { useIsDesktop } from '../hooks/useIsDesktop';
 import { LatestQuake, QuakeList } from './QuakeList';
 
 const STORAGE_KEY = 'hazard:left-offset';
@@ -105,15 +106,17 @@ export function QuakeColumn({ quakes, eews, selectedKey, onSelect, alerting }: P
   };
 
   const latest = quakes[0];
-  // 列の高さから固定部分を引いた残りが少なければ、地震履歴を隠す
+  const desktop = useIsDesktop();
+  // PC では列の高さから固定部分を引いた残りが少なければ、地震履歴を隠す（スマホでは常に表示）
   const historyRoom = height != null && pinned.current ? height - HANDLE_H - pinned.current.offsetHeight - 8 : Infinity;
-  const showHistory = historyRoom >= HISTORY_MIN;
+  const showHistory = !desktop || historyRoom >= HISTORY_MIN;
 
   return (
     <aside
       ref={aside}
       style={{ ['--col-offset' as string]: `${offset}px` }}
-      className={`flex flex-col gap-2 p-2 lg:pointer-events-none lg:absolute lg:top-[calc(var(--header-h)+0.75rem+var(--col-offset))] lg:bottom-14 lg:left-3 lg:w-[22rem] lg:p-0 [&>*]:pointer-events-auto ${
+      // スマホでは列の箱を取り払い（contents）、中のパネルを App 側の 1 列の並びに組み込む
+      className={`max-lg:contents lg:flex lg:flex-col lg:gap-2 lg:pointer-events-none lg:absolute lg:top-[calc(var(--header-h)+0.75rem+var(--col-offset))] lg:bottom-14 lg:left-3 lg:w-[22rem] lg:p-0 [&>*]:pointer-events-auto ${
         dragging ? '' : 'lg:transition-[top] lg:duration-300 lg:ease-out'
       } ${showHistory ? '' : 'lg:justify-end'}`}
     >
@@ -133,11 +136,11 @@ export function QuakeColumn({ quakes, eews, selectedKey, onSelect, alerting }: P
         <span className="h-1.5 w-14 rounded-full bg-slate-500/70 shadow transition-colors group-hover:bg-sky-400 group-active:bg-sky-300" />
       </div>
 
-      <div ref={pinned} className="flex shrink-0 flex-col gap-2">
-        <EewPanel eews={eews} />
-        {latest && <LatestQuake q={latest} selected={latest.eventKey === selectedKey} onSelect={onSelect} />}
+      <div ref={pinned} className="max-lg:contents lg:flex lg:shrink-0 lg:flex-col lg:gap-2">
+        <EewPanel eews={eews} className="max-lg:order-1 max-lg:col-span-2" />
+        {latest && <LatestQuake q={latest} selected={latest.eventKey === selectedKey} onSelect={onSelect} className="max-lg:order-2 max-lg:h-[45dvh] max-lg:min-h-64" />}
       </div>
-      {showHistory && <QuakeList quakes={quakes.slice(1)} selectedKey={selectedKey} onSelect={onSelect} />}
+      {showHistory && <QuakeList quakes={quakes.slice(1)} selectedKey={selectedKey} onSelect={onSelect} className="max-lg:order-6 max-lg:col-span-2" />}
     </aside>
   );
 }

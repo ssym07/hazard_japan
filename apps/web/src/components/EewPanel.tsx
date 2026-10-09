@@ -2,11 +2,11 @@ import { formatIntensityRange, type EewEvent } from '@hazard/shared';
 import { formatAgo } from '../format';
 import { useNow } from '../hooks/useNow';
 
-export function EewPanel({ eews }: { eews: EewEvent[] }) {
+export function EewPanel({ eews, className = '' }: { eews: EewEvent[]; className?: string }) {
   const now = useNow(1000);
   if (eews.length === 0) return null;
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
       {eews.map((e) => (
         <section
           key={e.eventKey}
