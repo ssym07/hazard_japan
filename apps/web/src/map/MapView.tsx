@@ -1,10 +1,9 @@
 import { INTENSITY_COLOR, type EewEvent, type Intensity, type QuakeEvent } from '@hazard/shared';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Protocol } from 'pmtiles';
 import { useEffect, useRef, useState } from 'react';
 import type { Camera } from '../components/CameraPanel';
-import { loadStyle, MAP_STYLES, type MapStyleId } from './styles';
+import { loadDarkStyle, MAP_ATTRIBUTION } from './styles';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
 const colorExpr = [
@@ -19,12 +18,6 @@ const JAPAN_BOUNDS: [[number, number], [number, number]] = [
   [148, 45.5],
 ];
 
-const STYLE_KEY = 'hazard:map-style';
-
-// 地理院の最適化ベクトルタイルは PMTiles 形式で配信される
-maplibregl.addProtocol('pmtiles', new Protocol().tile);
-
-/** PC では左右のパネルが地図に重なるため、その分だけ地図の中心をずらす */
 /** ヘッダーや左右パネルのサイズが変わったときに App から通知されるイベント */
 export const LAYOUT_EVENT = 'hazard:layout';
 
@@ -37,19 +30,6 @@ function panelPadding(): maplibregl.PaddingOptions {
   const lg = window.matchMedia('(min-width: 1024px)').matches;
   const top = headerHeight();
   return lg ? { left: 380, right: 440, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: top + 8, bottom: 48 };
-}
-
-function initialStyle(): MapStyleId {
-  // ?map=dark のように URL でも指定できる
-  const fromUrl = new URLSearchParams(location.search).get('map');
-  if (fromUrl && fromUrl in MAP_STYLES) return fromUrl as MapStyleId;
-  try {
-    const s = localStorage.getItem(STYLE_KEY);
-    if (s && s in MAP_STYLES) return s as MapStyleId;
-  } catch {
-    // 既定値を使う
-  }
-  return 'light';
 }
 
 interface Props {
@@ -141,7 +121,6 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   const onCameraSelectRef = useRef(onCameraSelect);
   onCameraSelectRef.current = onCameraSelect;
   const [ready, setReady] = useState(false);
-  const [styleId, setStyleId] = useState<MapStyleId>(initialStyle);
 
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -190,23 +169,16 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     };
   }, []);
 
-  // 地図スタイルの切替
+  // 地図スタイルの読み込み（読み込み完了時の style.load で震源レイヤーを追加する）
   useEffect(() => {
     let cancelled = false;
-    loadStyle(styleId).then((style) => {
-      if (cancelled || !mapRef.current) return;
-      setReady(false);
-      mapRef.current.setStyle(style);
+    loadDarkStyle().then((style) => {
+      if (!cancelled) mapRef.current?.setStyle(style);
     });
-    try {
-      localStorage.setItem(STYLE_KEY, styleId);
-    } catch {
-      // 保存できなくても切替は有効
-    }
     return () => {
       cancelled = true;
     };
-  }, [styleId]);
+  }, []);
 
   // 震源の更新
   useEffect(() => {
@@ -290,19 +262,8 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
           >
             全国
           </button>
-          <span className="mx-1 h-4 w-px bg-slate-700" />
-          {(Object.keys(MAP_STYLES) as MapStyleId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setStyleId(id)}
-              className={`rounded-full px-2.5 py-1 ${id === styleId ? 'bg-sky-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`}
-            >
-              {MAP_STYLES[id].label}
-            </button>
-          ))}
         </div>
-        <p className="pointer-events-auto rounded bg-slate-950/60 px-2 text-[10px] text-slate-300">{MAP_STYLES[styleId].attribution}</p>
+        <p className="pointer-events-auto rounded bg-slate-950/60 px-2 text-[10px] text-slate-300">{MAP_ATTRIBUTION}</p>
       </div>
     </div>
   );

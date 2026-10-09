@@ -102,7 +102,7 @@ hazard_japan/
 | 地震・津波・緊急地震速報（警報） | [P2P地震情報 API](https://www.p2pquake.net/develop/json_api_v2/) | 無料・WebSocket。メイン |
 | 緊急地震速報（予報） | [Wolfx API](https://wolfx.jp/) | 無料・非公式 |
 | 地震・津波・土砂・キキクル | [気象庁](https://www.jma.go.jp/) 防災情報 XML / bosai JSON | バックアップ・土砂情報。bosai JSON は非公式で仕様変更の可能性あり |
-| 背景地図 | [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html) | |
+| 背景地図 | [OpenFreeMap](https://openfreemap.org/)（Dark スタイルを明るめに調整） | ラベルは日本語表記に置換 |
 | ハザードマップ | [重ねるハザードマップ](https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html) | 津波浸水想定・土砂災害警戒区域 |
 | 行政区域・予報区 | [国土数値情報](https://nlftp.mlit.go.jp/ksj/), [気象庁 予報区等GISデータ](https://www.data.jma.go.jp/developer/gis.html) | |
 | ニュース | NHK / Yahoo!ニュース / Google News の RSS | 見出しとリンクのみ表示。Yahoo! は個人利用限定のため公開時に除外 |
@@ -115,7 +115,7 @@ hazard_japan/
 画面上に以下を表示する。
 
 - 「気象庁の情報を基に作成」（加工している場合はその旨も記載）
-- 「地理院タイル」「重ねるハザードマップ」の出典
+- 「OpenFreeMap / OpenMapTiles / OpenStreetMap」「重ねるハザードマップ」の出典
 - その他、各ソースの規約で求められる表記
 
 公開する場合は、各ソースの利用規約を改めて確認する。強震モニタ（防災科研）の画像は再配布が禁止されているため使用しない。
