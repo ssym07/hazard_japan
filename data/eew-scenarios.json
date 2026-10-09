@@ -2,77 +2,16 @@
   {
     "id": "nankai",
     "title": "南海トラフ（紀伊半島沖）M8.0",
-    "description": "架空の訓練シナリオ。続報で規模と警報地域が拡大し、最大震度6強に達する。",
+    "description": "架空の訓練シナリオ。続報で規模が大きくなり、警報地域が広がっていく。",
     "hypocenter": { "name": "紀伊半島沖", "lat": 33.4, "lng": 135.8, "depth": 20 },
     "reports": [
-      { "t": 5, "magnitude": 6.4, "maxInt": "4", "isWarn": false, "warnAreas": [] },
-      {
-        "t": 8, "magnitude": 7.0, "maxInt": "5弱", "isWarn": true,
-        "warnAreas": [
-          { "name": "和歌山県南部", "from": "5弱", "to": "5強" },
-          { "name": "三重県南部", "from": "5弱", "to": "5弱" }
-        ]
-      },
-      {
-        "t": 12, "magnitude": 7.6, "maxInt": "6弱", "isWarn": true,
-        "warnAreas": [
-          { "name": "和歌山県南部", "from": "6弱", "to": "6強" },
-          { "name": "三重県南部", "from": "5強", "to": "6弱" },
-          { "name": "和歌山県北部", "from": "5弱", "to": "5強" },
-          { "name": "奈良県", "from": "5弱", "to": "5強" },
-          { "name": "徳島県南部", "from": "5弱", "to": "5強" },
-          { "name": "高知県東部", "from": "5弱", "to": "5強" }
-        ]
-      },
-      {
-        "t": 20, "magnitude": 7.9, "maxInt": "6強", "isWarn": true,
-        "warnAreas": [
-          { "name": "和歌山県南部", "from": "6強", "to": "6強" },
-          { "name": "三重県南部", "from": "6弱", "to": "6強" },
-          { "name": "和歌山県北部", "from": "5強", "to": "6弱" },
-          { "name": "奈良県", "from": "5強", "to": "6弱" },
-          { "name": "三重県中部", "from": "5強", "to": "6弱" },
-          { "name": "徳島県南部", "from": "5強", "to": "6弱" },
-          { "name": "高知県東部", "from": "5強", "to": "6弱" },
-          { "name": "大阪府南部", "from": "5弱", "to": "5強" },
-          { "name": "大阪府北部", "from": "5弱", "to": "5強" },
-          { "name": "兵庫県南東部", "from": "5弱", "to": "5強" },
-          { "name": "兵庫県淡路島", "from": "5弱", "to": "5強" },
-          { "name": "徳島県北部", "from": "5弱", "to": "5強" },
-          { "name": "高知県中部", "from": "5弱", "to": "5強" },
-          { "name": "愛知県西部", "from": "5弱", "to": "5弱" },
-          { "name": "三重県北部", "from": "5弱", "to": "5強" },
-          { "name": "京都府南部", "from": "5弱", "to": "5弱" },
-          { "name": "香川県東部", "from": "5弱", "to": "5弱" }
-        ]
-      },
-      {
-        "t": 35, "magnitude": 8.0, "maxInt": "6強", "isWarn": true, "isFinal": true,
-        "warnAreas": [
-          { "name": "和歌山県南部", "from": "6強", "to": "6強" },
-          { "name": "三重県南部", "from": "6弱", "to": "6強" },
-          { "name": "和歌山県北部", "from": "5強", "to": "6弱" },
-          { "name": "奈良県", "from": "5強", "to": "6弱" },
-          { "name": "三重県中部", "from": "5強", "to": "6弱" },
-          { "name": "徳島県南部", "from": "5強", "to": "6弱" },
-          { "name": "高知県東部", "from": "5強", "to": "6弱" },
-          { "name": "大阪府南部", "from": "5弱", "to": "5強" },
-          { "name": "大阪府北部", "from": "5弱", "to": "5強" },
-          { "name": "兵庫県南東部", "from": "5弱", "to": "5強" },
-          { "name": "兵庫県淡路島", "from": "5弱", "to": "5強" },
-          { "name": "徳島県北部", "from": "5弱", "to": "5強" },
-          { "name": "高知県中部", "from": "5弱", "to": "5強" },
-          { "name": "愛知県西部", "from": "5弱", "to": "5強" },
-          { "name": "愛知県東部", "from": "5弱", "to": "5弱" },
-          { "name": "三重県北部", "from": "5弱", "to": "5強" },
-          { "name": "京都府南部", "from": "5弱", "to": "5弱" },
-          { "name": "香川県東部", "from": "5弱", "to": "5弱" },
-          { "name": "静岡県西部", "from": "5弱", "to": "5弱" },
-          { "name": "岐阜県美濃中西部", "from": "5弱", "to": "5弱" }
-        ]
-      }
+      { "t": 5, "magnitude": 6.4, "isWarn": false },
+      { "t": 8, "magnitude": 7.0, "isWarn": true },
+      { "t": 12, "magnitude": 7.6, "isWarn": true },
+      { "t": 20, "magnitude": 7.9, "isWarn": true },
+      { "t": 35, "magnitude": 8.0, "isWarn": true, "isFinal": true }
     ],
-    "quake": { "t": 120, "maxInt": "6強", "tsunami": "warning" }
+    "quake": { "t": 120, "tsunami": "warning" }
   },
   {
     "id": "miyagi",
@@ -80,31 +19,11 @@
     "description": "架空の訓練シナリオ。やや深い地震で、P 波・S 波の差が大きく見える。",
     "hypocenter": { "name": "宮城県沖", "lat": 38.3, "lng": 141.9, "depth": 50 },
     "reports": [
-      { "t": 9, "magnitude": 6.1, "maxInt": "4", "isWarn": false, "warnAreas": [] },
-      {
-        "t": 12, "magnitude": 6.8, "maxInt": "5強", "isWarn": true,
-        "warnAreas": [
-          { "name": "宮城県北部", "from": "5弱", "to": "5強" },
-          { "name": "宮城県中部", "from": "5弱", "to": "5強" },
-          { "name": "宮城県南部", "from": "5弱", "to": "5弱" },
-          { "name": "岩手県沿岸南部", "from": "5弱", "to": "5弱" }
-        ]
-      },
-      {
-        "t": 22, "magnitude": 7.2, "maxInt": "6弱", "isWarn": true, "isFinal": true,
-        "warnAreas": [
-          { "name": "宮城県北部", "from": "5強", "to": "6弱" },
-          { "name": "宮城県中部", "from": "5強", "to": "6弱" },
-          { "name": "宮城県南部", "from": "5弱", "to": "5強" },
-          { "name": "岩手県沿岸南部", "from": "5弱", "to": "5強" },
-          { "name": "岩手県内陸南部", "from": "5弱", "to": "5強" },
-          { "name": "福島県中通り", "from": "5弱", "to": "5弱" },
-          { "name": "福島県浜通り", "from": "5弱", "to": "5弱" },
-          { "name": "山形県村山", "from": "5弱", "to": "5弱" }
-        ]
-      }
+      { "t": 9, "magnitude": 6.1, "isWarn": false },
+      { "t": 12, "magnitude": 6.8, "isWarn": true },
+      { "t": 22, "magnitude": 7.2, "isWarn": true, "isFinal": true }
     ],
-    "quake": { "t": 90, "maxInt": "6弱", "tsunami": "watch" }
+    "quake": { "t": 90, "tsunami": "watch" }
   },
   {
     "id": "tokyo",
@@ -112,31 +31,10 @@
     "description": "架空の訓練シナリオ。都市直下のため第1報から警報が出る。",
     "hypocenter": { "name": "東京湾", "lat": 35.6, "lng": 139.9, "depth": 30 },
     "reports": [
-      {
-        "t": 4, "magnitude": 6.6, "maxInt": "5強", "isWarn": true,
-        "warnAreas": [
-          { "name": "東京都２３区", "from": "5弱", "to": "5強" },
-          { "name": "千葉県北西部", "from": "5弱", "to": "5強" },
-          { "name": "神奈川県東部", "from": "5弱", "to": "5弱" }
-        ]
-      },
-      {
-        "t": 9, "magnitude": 7.3, "maxInt": "6強", "isWarn": true, "isFinal": true,
-        "warnAreas": [
-          { "name": "東京都２３区", "from": "6弱", "to": "6強" },
-          { "name": "千葉県北西部", "from": "6弱", "to": "6強" },
-          { "name": "神奈川県東部", "from": "5強", "to": "6弱" },
-          { "name": "埼玉県南部", "from": "5強", "to": "6弱" },
-          { "name": "東京都多摩東部", "from": "5強", "to": "6弱" },
-          { "name": "茨城県南部", "from": "5弱", "to": "5強" },
-          { "name": "千葉県北東部", "from": "5弱", "to": "5強" },
-          { "name": "千葉県南部", "from": "5弱", "to": "5弱" },
-          { "name": "神奈川県西部", "from": "5弱", "to": "5弱" },
-          { "name": "埼玉県北部", "from": "5弱", "to": "5弱" }
-        ]
-      }
+      { "t": 4, "magnitude": 6.6, "isWarn": true },
+      { "t": 9, "magnitude": 7.3, "isWarn": true, "isFinal": true }
     ],
-    "quake": { "t": 75, "maxInt": "6強", "tsunami": "nonEffective" }
+    "quake": { "t": 75, "tsunami": "nonEffective" }
   },
   {
     "id": "ibaraki-forecast",
@@ -144,9 +42,9 @@
     "description": "架空の訓練シナリオ。警報基準に達しない緊急地震速報（予報）の表示確認用。",
     "hypocenter": { "name": "茨城県南部", "lat": 36.1, "lng": 140.0, "depth": 50 },
     "reports": [
-      { "t": 8, "magnitude": 4.6, "maxInt": "3", "isWarn": false, "warnAreas": [] },
-      { "t": 14, "magnitude": 5.0, "maxInt": "4", "isWarn": false, "isFinal": true, "warnAreas": [] }
+      { "t": 8, "magnitude": 4.6, "isWarn": false },
+      { "t": 14, "magnitude": 5.0, "isWarn": false, "isFinal": true }
     ],
-    "quake": { "t": 60, "maxInt": "4", "tsunami": "none" }
+    "quake": { "t": 60, "tsunami": "none" }
   }
 ]

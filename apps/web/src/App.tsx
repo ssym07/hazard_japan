@@ -11,6 +11,7 @@ import { WaveformPanel } from './components/WaveformPanel';
 import { injectDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
+import { useQuakeAreas } from './hooks/useQuakeAreas';
 import { LAYOUT_EVENT, MapView } from './map/MapView';
 import { startReplay } from './replay';
 import { isEewActive, select, useEvents } from './stores/events';
@@ -53,6 +54,12 @@ export function App() {
   );
 
   const camera = useCameraSelection(focus);
+  // 地図の地域別震度は、選択中の地震（なければ最新の地震）を表示する
+  const areaQuake = quakes.find((q) => q.eventKey === selectedKey) ?? quakes[0];
+  const quakeAreas = useQuakeAreas(areaQuake);
+  // 発表中の緊急地震速報と同じ（またはそれより後の）地震の震度情報が届いたら、予想震度より観測震度を優先して塗る
+  const preferObserved =
+    !!areaQuake && quakeAreas.length > 0 && eews.every((e) => Date.parse(areaQuake.originTime) >= Date.parse(e.originTime) - 60_000);
   const chooseCamera = useCallback(
     (id: string) => {
       camera.choose(id);
@@ -95,6 +102,8 @@ export function App() {
             cameras={cameras}
             activeCameraId={camera.active?.id}
             onCameraSelect={chooseCamera}
+            quakeAreas={quakeAreas}
+            preferObserved={preferObserved}
           />
         </div>
 

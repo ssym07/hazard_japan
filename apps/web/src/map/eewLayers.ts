@@ -2,6 +2,8 @@
 
 import { INTENSITY_COLOR, intensityRank, MAX_WAVE_DISTANCE_KM, waveRadius, type EewEvent, type Intensity } from '@hazard/shared';
 import type maplibregl from 'maplibre-gl';
+import { loadAreaIndex, normalizeAreaName, type AreaFeature } from './areaGeometry';
+import { addIntensityLabelLayer, intensityLabels } from './quakeAreaLayers';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
 const intensityColor = [
@@ -16,6 +18,7 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 /** 震源レイヤーより下に置くため、addOverlays の最初に呼ぶ */
 export function addEewLayers(map: maplibregl.Map) {
   map.addSource('eew-areas', { type: 'geojson', data: EMPTY });
+  map.addSource('eew-area-labels', { type: 'geojson', data: EMPTY });
   map.addSource('eew-waves', { type: 'geojson', data: EMPTY });
   map.addLayer({
     id: 'eew-area-fill',
@@ -30,6 +33,7 @@ export function addEewLayers(map: maplibregl.Map) {
     filter: ['get', 'warn'],
     paint: { 'line-color': '#ef4444', 'line-width': 2.5 },
   });
+  addIntensityLabelLayer(map, 'eew-area-label', 'eew-area-labels');
   map.addLayer({
     id: 'eew-wave-s-fill',
     type: 'fill',
@@ -55,34 +59,21 @@ export function addEewLayers(map: maplibregl.Map) {
 
 // --- 予想震度の地域 ---
 
-type AreaCollection = GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, { code: string; name: string }>;
-
-let areasPromise: Promise<Map<string, AreaCollection['features'][number]>> | null = null;
-
-/** 地域名の表記ゆれ（全角数字など）を吸収する */
-const normalize = (name: string) => name.normalize('NFKC').replace(/\s/g, '');
-
-/** 地震情報／細分区域のポリゴン（scripts/build-eew-areas.sh で生成）。初回の緊急地震速報で読み込む */
-function loadAreas() {
-  areasPromise ??= fetch('/geo/eew-areas.json')
-    .then((r) => r.json() as Promise<AreaCollection>)
-    .then((fc) => new Map(fc.features.map((f) => [normalize(f.properties.name), f])));
-  return areasPromise;
-}
-
 /** 発表中の緊急地震速報の対象地域を、地域ごとの最大予想震度で塗る */
 export async function updateEewAreas(map: maplibregl.Map, eews: EewEvent[]) {
   const src = map.getSource<maplibregl.GeoJSONSource>('eew-areas');
-  if (!src) return;
+  const labels = map.getSource<maplibregl.GeoJSONSource>('eew-area-labels');
+  if (!src || !labels) return;
   if (!eews.some((e) => e.warnAreas.length)) {
     src.setData(EMPTY);
+    labels.setData(EMPTY);
     return;
   }
-  const areas = await loadAreas();
+  const { byName: areas } = await loadAreaIndex();
   const byName = new Map<string, { intensity: Intensity; warn: boolean }>();
   for (const e of eews) {
     for (const a of e.warnAreas) {
-      const key = normalize(a.name);
+      const key = normalizeAreaName(a.name);
       // 震度幅の上限で塗る（「〜程度以上」は下限）
       const intensity = a.intensity ? (a.intensity.to === 'over' ? a.intensity.from : a.intensity.to) : null;
       if (!intensity || !areas.has(key)) continue;
@@ -94,6 +85,8 @@ export async function updateEewAreas(map: maplibregl.Map, eews: EewEvent[]) {
     type: 'FeatureCollection',
     features: [...byName].map(([key, v]) => ({ ...areas.get(key)!, properties: { ...areas.get(key)!.properties, ...v } })),
   });
+  const list: { feature: AreaFeature; intensity: Intensity }[] = [...byName].map(([key, v]) => ({ feature: areas.get(key)!, intensity: v.intensity }));
+  labels.setData(intensityLabels(list));
 }
 
 // --- P 波・S 波の到達円 ---

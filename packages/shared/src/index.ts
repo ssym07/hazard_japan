@@ -6,3 +6,4 @@ export * from './adapters/p2p';
 export * from './adapters/wolfx';
 export * from './miniseed';
 export * from './traveltime';
+export * from './adapters/jma-bosai';

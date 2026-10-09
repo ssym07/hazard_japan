@@ -1,9 +1,10 @@
-import { INTENSITY_COLOR, type EewEvent, type Intensity, type QuakeEvent } from '@hazard/shared';
+import { INTENSITY_COLOR, type AreaIntensity, type EewEvent, type Intensity, type QuakeEvent } from '@hazard/shared';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import type { Camera } from '../components/CameraPanel';
 import { addEewLayers, updateEewAreas, waveFeatures } from './eewLayers';
+import { addQuakeAreaLayers, updateQuakeAreas } from './quakeAreaLayers';
 import { loadDarkStyle, MAP_ATTRIBUTION } from './styles';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
@@ -41,6 +42,10 @@ interface Props {
   cameras: Camera[];
   activeCameraId: string | undefined;
   onCameraSelect: (id: string) => void;
+  /** 選択中（なければ最新）の地震の地域別震度 */
+  quakeAreas: AreaIntensity[];
+  /** true なら緊急地震速報の予想震度より、地震情報の観測震度を優先して塗る */
+  preferObserved: boolean;
 }
 
 function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSON.FeatureCollection {
@@ -70,6 +75,7 @@ function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSO
 
 /** スタイル読み込みのたびに震源レイヤーを追加し直す */
 function addOverlays(map: maplibregl.Map) {
+  addQuakeAreaLayers(map);
   addEewLayers(map);
   map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
@@ -113,7 +119,7 @@ function addOverlays(map: maplibregl.Map) {
 const CAMERA_ICON =
   '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l3.4-2.3A1 1 0 0 1 22 8v8a1 1 0 0 1-1.6.8L17 14.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>';
 
-export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect }: Props) {
+export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const eewMarkers = useRef<maplibregl.Marker[]>([]);
@@ -122,7 +128,9 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   onSelectRef.current = onSelect;
   const onCameraSelectRef = useRef(onCameraSelect);
   onCameraSelectRef.current = onCameraSelect;
-  const [ready, setReady] = useState(false);
+  // スタイルを読み込むたびに増える。追加し直したレイヤーへデータを入れ直すため、各 effect の依存に使う
+  const [styleVersion, setStyleVersion] = useState(0);
+  const ready = styleVersion > 0;
 
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -145,7 +153,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     });
     map.on('style.load', () => {
       addOverlays(map);
-      setReady(true);
+      setStyleVersion((v) => v + 1);
     });
     // レイヤー指定のイベントはスタイルを切り替えても残るので、ここで 1 回だけ登録する
     map.on('click', 'quake-circles', (e) => {
@@ -166,7 +174,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
       window.removeEventListener('resize', onResize);
       window.removeEventListener(LAYOUT_EVENT, onResize);
       mapRef.current = null;
-      setReady(false);
+      setStyleVersion(0);
       map.remove();
     };
   }, []);
@@ -186,7 +194,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   useEffect(() => {
     if (!ready) return;
     mapRef.current?.getSource<GeoJSONSource>('quakes')?.setData(quakeFeatures(quakes, selectedKey));
-  }, [ready, quakes, selectedKey]);
+  }, [styleVersion, quakes, selectedKey]);
 
   // 選択した地震へ移動
   useEffect(() => {
@@ -198,11 +206,15 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedKey]);
 
-  // 緊急地震速報: 予想震度の地域塗り分け
+  // 地震情報の地域別震度と、緊急地震速報の予想震度の塗り分け。
+  // 同じ地震の震度情報が届くまでは予想震度を、届いたら観測震度を塗る（P/S 波の円は引き続き表示）
   useEffect(() => {
     const map = mapRef.current;
-    if (ready && map) updateEewAreas(map, eews);
-  }, [ready, eews]);
+    if (!ready || !map) return;
+    const observed = preferObserved || eews.length === 0;
+    updateQuakeAreas(map, observed ? quakeAreas : []);
+    updateEewAreas(map, observed ? [] : eews);
+  }, [styleVersion, eews, quakeAreas, preferObserved]);
 
   // 新しい緊急地震速報が届いたら震源付近へ寄る（同じ地震の続報では動かさない）
   const seenEew = useRef(new Set<string>());
@@ -216,7 +228,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
       seenEew.current.add(e.eventKey);
       map.flyTo({ center: [e.hypocenter.position.lng, e.hypocenter.position.lat], zoom: 6, speed: 1.6 });
     }
-  }, [ready, eews]);
+  }, [styleVersion, eews]);
 
   // 緊急地震速報: P 波・S 波の到達円と、警報地域の点滅（発表中のみアニメーション）
   useEffect(() => {
@@ -239,7 +251,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [ready, eews]);
+  }, [styleVersion, eews]);
 
   // 緊急地震速報の震源（× マーカー）
   useEffect(() => {
