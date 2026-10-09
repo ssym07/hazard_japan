@@ -8,3 +8,5 @@ minimumReleaseAge: 20160
 # ビルドスクリプトの実行を許可するパッケージ
 onlyBuiltDependencies:
   - esbuild
+  # wrangler のローカル実行環境
+  - workerd

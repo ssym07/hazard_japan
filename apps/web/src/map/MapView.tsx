@@ -151,6 +151,10 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
       map.resize();
       map.fitBounds(JAPAN_BOUNDS, { animate: false });
     });
+    // ベース地図のスタイルが参照するアイコンのうち、スプライトにないものは空画像で埋める（警告の抑制）
+    map.on('styleimagemissing', (e) => {
+      if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+    });
     map.on('style.load', () => {
       addOverlays(map);
       setStyleVersion((v) => v + 1);

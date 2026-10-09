@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "pnpm --filter @hazard/web dev",
     "build": "pnpm --filter @hazard/web build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "preview:worker": "pnpm build && pnpm --filter @hazard/worker dev",
+    "deploy": "pnpm build && pnpm --filter @hazard/worker deploy"
   },
   "packageManager": "pnpm@10.34.6",
   "devDependencies": {

@@ -36,20 +36,19 @@
 ## アーキテクチャ
 
 ```
-[P2P地震情報 WS / Wolfx WS / 気象庁 JSON・XML / RSS / YouTube Data API]
-                         │
-                         ▼
-        Cloudflare Workers + Durable Objects (apps/worker)
-          - ソース別アダプタで共通イベント型に正規化
-          - 続報の集約（eventKey）・重複排除・直近履歴の保持
-          - APIキーの秘匿、RSS 等の CORS 回避
-                         │  WebSocket / REST
-                         ▼
-        Cloudflare Pages (apps/web)
-          React + Vite + MapLibre GL + PWA
-                         │
-                  Cloudflare Access（自分のみログイン可）
+ブラウザ（apps/web: React + Vite + MapLibre GL）
+  ├─ 直接接続（CORS 許可済み）
+  │    P2P地震情報 WS / Wolfx WS / 気象庁 bosai JSON / EarthScope / NHK RSS / 地図タイル / YouTube 埋め込み
+  │
+  └─ 同一オリジンの中継 ──▶ Cloudflare Worker（apps/worker）
+                              ├─ /rss/<key>      CORS 非対応のニュース RSS（数分キャッシュ）
+                              ├─ /api/yt-live    チャンネルで配信中の YouTube 動画 ID（5分キャッシュ）
+                              └─ それ以外        apps/web のビルド結果（静的アセット）を配信
+
+        Cloudflare Access（自分のみログイン可）で Worker 全体を保護
 ```
+
+中継の定義（RSS の取得先・YouTube の解決処理）は `packages/shared/src/feeds.ts` にあり、開発時は Vite の開発サーバー、本番は Worker が同じものを使う。
 
 ## 技術スタック
 
@@ -58,41 +57,43 @@
 | 言語 | TypeScript |
 | パッケージ管理 | pnpm workspaces（モノレポ） |
 | フロントエンド | React, Vite, MapLibre GL JS, Tailwind CSS, PWA |
-| バックエンド | Cloudflare Workers, Durable Objects |
-| ホスティング・認証 | Cloudflare Pages, Cloudflare Access |
+| バックエンド | Cloudflare Workers（Static Assets + 中継） |
+| ホスティング・認証 | Cloudflare Workers, Cloudflare Access |
 
-## ディレクトリ構成（予定）
+## ディレクトリ構成
 
 ```
 hazard_japan/
 ├── apps/
-│   ├── web/                    # フロントエンド（Cloudflare Pages）
-│   │   ├── public/             # PWA manifest, アイコン
+│   ├── web/                      # フロントエンド（React + Vite）
+│   │   ├── public/
+│   │   │   ├── geo/              # 地震情報／細分区域ポリゴン（生成物）
+│   │   │   └── sounds/           # アラート音（生成物）
+│   │   ├── vite.config.ts        # 開発サーバーの中継（/rss, /api/yt-live）
 │   │   └── src/
-│   │       ├── components/     # 速報バナー, 地震一覧, ティッカー, カメラパネル等
-│   │       ├── map/            # MapLibre 初期化・レイヤー定義（震度, 津波, キキクル, ハザード）
-│   │       ├── stores/         # イベントストア（eventKey 単位で続報を集約）
-│   │       ├── hooks/          # useEventStream, useWakeLock など
-│   │       └── styles/
-│   └── worker/                 # バックエンド（Cloudflare Workers）
-│       └── src/
-│           ├── ingest/         # ソース別アダプタ（p2p, wolfx, jma-bosai, jma-xml, rss, youtube）
-│           ├── hub/            # Durable Object: 上流 WS の常時受信・配信・履歴保持
-│           └── routes/         # /ws, /api/events, /api/news, /api/cameras
+│   │       ├── components/       # パネル類（地震・緊急地震速報・津波・カメラ・波形・アラート等）
+│   │       ├── map/              # MapLibre の地図とレイヤー（震源・塗り分け・P/S 波の円）
+│   │       ├── hooks/            # データ取得（WebSocket・RSS・波形・地域別震度）など
+│   │       ├── stores/           # イベントストア（eventKey 単位で続報を集約）
+│   │       ├── replay.ts         # 緊急地震速報の訓練リプレイ
+│   │       └── sound.ts          # アラート音の再生
+│   └── worker/                   # Cloudflare Worker（静的アセット配信と中継）
+│       ├── src/index.ts
+│       └── wrangler.jsonc
 ├── packages/
-│   └── shared/                 # web と worker で共有するコード
+│   └── shared/                   # web と worker で共有するコード
 │       └── src/
-│           ├── types.ts        # 共通イベント型（HazardEvent）
-│           ├── intensity.ts    # 震度の変換・配色
-│           └── severity.ts     # 重要度（0〜4）の判定
+│           ├── types.ts          # 共通イベント型（HazardEvent）
+│           ├── adapters/         # P2P地震情報・Wolfx・気象庁 bosai の変換
+│           ├── feeds.ts          # 中継の定義（RSS の取得先・YouTube の解決）
+│           ├── miniseed.ts       # 地震波形（miniSEED / Steim）のデコーダ
+│           ├── traveltime.ts     # P/S 波の到達範囲（JMA2001 走時表）
+│           └── data/             # 走時表（生成物）
 ├── data/
-│   ├── cameras.json            # ライブカメラ台帳（位置・地域コード・YouTube ID）
-│   ├── geo/                    # 軽量化済み GeoJSON（都道府県, 地震細分区域, 津波予報区）
-│   └── stations/               # 震度観測点マスタ
-├── scripts/                    # GIS データの変換・軽量化など
-├── docs/                       # 設計メモ（イベント型, データソース, 画面設計）
-├── package.json
-└── pnpm-workspace.yaml
+│   ├── cameras.json              # ライブカメラ台帳
+│   ├── seismic-stations.json     # 波形を表示する観測点
+│   └── eew-scenarios.json        # 訓練リプレイのシナリオ
+└── scripts/                      # 生成物の作成スクリプト（地域ポリゴン・走時表・アラート音）
 ```
 
 ## データソース
@@ -164,9 +165,39 @@ http://localhost:5173 を開く。同じ LAN 内のスマホからは、ター�
 | `apps/web/public/geo/eew-areas.json` | 地震情報／細分区域のポリゴン（緊急地震速報の予想震度の塗り分け用） | `scripts/build-eew-areas.sh`（気象庁 予報区等GISデータから） |
 | `packages/shared/src/data/tjma2001.json` | JMA2001 走時表（P 波・S 波の到達円の計算用） | `scripts/build-traveltime.py`（気象庁 走時表から） |
 
-### MVP の構成
+### Cloudflare へのデプロイ
 
-現状は中継サーバーを使わず、ブラウザから各ソース（P2P地震情報・Wolfx・NHK RSS）へ直接接続している。いずれも CORS が許可されている。`apps/worker` はフェーズ 5 で追加する。
+画面（静的アセット）と中継処理を、1 つの Cloudflare Worker として公開する（Workers の Static Assets 機能）。
+
+```bash
+# 初回のみ: Cloudflare アカウントにログイン（ブラウザが開く）
+pnpm --filter @hazard/worker exec wrangler login
+
+# 本番と同じ構成をローカルで確認（http://127.0.0.1:8787）
+pnpm preview:worker
+
+# デプロイ（apps/web をビルドしてから wrangler deploy）
+pnpm deploy
+```
+
+公開 URL は `https://hazard-japan.<アカウントのサブドメイン>.workers.dev`。設定は `apps/worker/wrangler.jsonc`。
+
+#### 自分だけが見られるようにする（Cloudflare Access）
+
+個人利用のため、公開後すぐに Access で保護する。
+
+1. Cloudflare ダッシュボード → Workers & Pages → `hazard-japan` → Settings → Domains & Routes
+2. `workers.dev` の行で Cloudflare Access を有効にする（Access のアプリケーションが自動で作られる）
+3. Zero Trust → Access → Applications で作成されたアプリのポリシーを開き、Include に自分のメールアドレスだけを指定する
+4. 同じ画面で Preview URLs を使わない場合は無効にしておく（プレビュー URL も保護対象にするため）
+
+ログイン方法は、既定のワンタイム PIN（メールに届くコード）で十分。
+
+#### 注意
+
+- ニュース RSS（特に Yahoo!ニュース）は個人利用の範囲で使っている。一般公開する場合は `packages/shared/src/feeds.ts` から外すこと
+- `/api/yt-live` は YouTube のページを取得して動画 ID を読み取る非公式な方法。YouTube 側の変更で動かなくなる可能性がある
+- 無料プランの上限（1 日 10 万リクエスト）に対し、個人利用ではおおむね数千リクエスト程度の見込み
 
 ### ライブカメラの追加
 
