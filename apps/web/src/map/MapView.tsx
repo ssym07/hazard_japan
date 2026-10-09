@@ -3,6 +3,7 @@ import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import type { Camera } from '../components/CameraPanel';
+import { addEewLayers, updateEewAreas, waveFeatures } from './eewLayers';
 import { loadDarkStyle, MAP_ATTRIBUTION } from './styles';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
@@ -69,6 +70,7 @@ function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSO
 
 /** スタイル読み込みのたびに震源レイヤーを追加し直す */
 function addOverlays(map: maplibregl.Map) {
+  addEewLayers(map);
   map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'quake-halo',
@@ -195,6 +197,49 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     // quakes の更新では移動しない
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedKey]);
+
+  // 緊急地震速報: 予想震度の地域塗り分け
+  useEffect(() => {
+    const map = mapRef.current;
+    if (ready && map) updateEewAreas(map, eews);
+  }, [ready, eews]);
+
+  // 新しい緊急地震速報が届いたら震源付近へ寄る（同じ地震の続報では動かさない）
+  const seenEew = useRef(new Set<string>());
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    // 発表中の緊急地震速報がある間は、塗り分けが見えるようカメラの目印を薄くする
+    map.getContainer().classList.toggle('eew-active', eews.length > 0);
+    for (const e of eews) {
+      if (seenEew.current.has(e.eventKey) || !e.hypocenter) continue;
+      seenEew.current.add(e.eventKey);
+      map.flyTo({ center: [e.hypocenter.position.lng, e.hypocenter.position.lat], zoom: 6, speed: 1.6 });
+    }
+  }, [ready, eews]);
+
+  // 緊急地震速報: P 波・S 波の到達円と、警報地域の点滅（発表中のみアニメーション）
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const src = map.getSource<GeoJSONSource>('eew-waves');
+    if (!eews.some((e) => e.hypocenter)) {
+      src?.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+    let raf = 0;
+    let last = 0;
+    const tick = (ts: number) => {
+      raf = requestAnimationFrame(tick);
+      if (ts - last < 100) return; // 約 10fps で十分
+      last = ts;
+      const now = Date.now();
+      src?.setData(waveFeatures(eews, now));
+      map.setPaintProperty('eew-area-warn', 'line-opacity', 0.55 + 0.45 * Math.sin(now / 250));
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready, eews]);
 
   // 緊急地震速報の震源（× マーカー）
   useEffect(() => {

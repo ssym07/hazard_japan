@@ -1,6 +1,8 @@
 import { clockParts } from '../format';
 import { useNow } from '../hooks/useNow';
 import { useWakeLock } from '../hooks/useWakeLock';
+import { setSoundEnabled, unlockAudio, useSound } from '../sound';
+import { TrainingMenu } from './TrainingMenu';
 import type { ConnState, EventState } from '../stores/events';
 
 const DOT: Record<ConnState, string> = {
@@ -12,10 +14,11 @@ const DOT: Record<ConnState, string> = {
 
 const LABEL: Record<keyof EventState['conn'], string> = { p2p: 'P2P', wolfx: 'Wolfx', news: 'ニュース' };
 
-export function StatusBar({ conn, demoActive, onDemo }: { conn: EventState['conn']; demoActive: boolean; onDemo: () => void }) {
+export function StatusBar({ conn, demoActive }: { conn: EventState['conn']; demoActive: boolean }) {
   const now = useNow(1000);
   const clock = clockParts(now);
   const wake = useWakeLock();
+  const sound = useSound();
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-white/10 bg-slate-950/35 px-4 shadow-[0_1px_12px_rgb(0_0_0/0.25)] backdrop-blur-2xl backdrop-saturate-150 [text-shadow:0_1px_3px_rgb(0_0_0/0.55)] py-2.5 sm:px-5 sm:py-3">
       <h1 className="clock text-base font-medium tracking-[0.2em] text-white">防災モニター</h1>
@@ -46,11 +49,18 @@ export function StatusBar({ conn, demoActive, onDemo }: { conn: EventState['conn
         )}
         <button
           type="button"
-          onClick={onDemo}
-          className={`rounded px-2 py-1 text-xs ${demoActive ? 'bg-amber-600 text-black' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+          onClick={() => {
+            if (sound.enabled && !sound.unlocked) unlockAudio();
+            else setSoundEnabled(!sound.enabled);
+          }}
+          title={sound.enabled && !sound.unlocked ? 'ブラウザの制限で音が出ません。クリックで有効化' : '震度5弱以上でアラート音を鳴らす'}
+          className={`rounded px-2 py-1 text-xs ${
+            !sound.enabled ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : sound.unlocked ? 'bg-emerald-700 text-white' : 'animate-pulse bg-amber-600 text-black [text-shadow:none]'
+          }`}
         >
-          {demoActive ? 'デモ終了' : 'デモ'}
+          {!sound.enabled ? '音 OFF' : sound.unlocked ? '音 ON' : '音を有効にする'}
         </button>
+        <TrainingMenu demoActive={demoActive} />
       </div>
     </header>
   );

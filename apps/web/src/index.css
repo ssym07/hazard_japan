@@ -20,6 +20,13 @@ body {
   line-height: 1;
   text-shadow: 0 0 6px #000;
   animation: blink 1s steps(2, start) infinite;
+  /* カメラの目印より前に出す */
+  z-index: 5;
+}
+
+/* 緊急地震速報の発表中は、選択中以外のカメラを薄くして塗り分けを見やすくする */
+.eew-active .camera-marker:not(.is-active) .camera-marker__icon {
+  opacity: 0.25;
 }
 
 .alert-critical {
@@ -51,7 +58,21 @@ body {
   }
 }
 
+/* 地震アラート: 震度色の光を脈打たせる */
+.quake-alert {
+  animation: alert-glow 1s ease-in-out infinite;
+}
+
+@keyframes alert-glow {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--alert-color) 45%, transparent), 0 0 48px var(--alert-color);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .quake-alert {
+    animation: none;
+  }
   .ticker-track,
   .eew-marker,
   .alert-critical {

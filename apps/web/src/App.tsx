@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { AlertBanner, collectAlerts } from './components/AlertBanner';
 import { CameraPanel, cameras, useCameraSelection } from './components/CameraPanel';
 import { NewsTicker } from './components/NewsTicker';
+import { QuakeAlert } from './components/QuakeAlert';
 import { QuakeColumn } from './components/QuakeColumn';
 import { StatusBar } from './components/StatusBar';
 import { TsunamiPanel } from './components/TsunamiPanel';
@@ -11,13 +12,18 @@ import { injectDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
 import { LAYOUT_EVENT, MapView } from './map/MapView';
-import { clearDemo, isEewActive, select, useEvents } from './stores/events';
+import { startReplay } from './replay';
+import { isEewActive, select, useEvents } from './stores/events';
 
 export function App() {
   useEventStream();
   // ?demo でデモイベントを読み込んだ状態で起動（画面確認用）
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('demo')) injectDemo();
+    // ?replay=<シナリオID> で緊急地震速報の訓練リプレイを開始
+    const params = new URLSearchParams(location.search);
+    if (params.has('demo')) injectDemo();
+    const replay = params.get('replay');
+    if (replay) startReplay(replay);
   }, []);
   const now = useNow(1000);
   const quakes = useEvents((s) => s.quakes);
@@ -27,7 +33,13 @@ export function App() {
   const conn = useEvents((s) => s.conn);
   const selectedKey = useEvents((s) => s.selectedKey);
 
-  const eews = useMemo(() => allEews.filter((e) => isEewActive(e, now)), [allEews, now]);
+  // 発表中かどうかが変わったときだけ配列を作り直す（毎秒作り直すと地図側の描画がやり直しになる）
+  const activeKey = allEews
+    .filter((e) => isEewActive(e, now))
+    .map((e) => `${e.eventKey}:${e.revision}:${e.status}`)
+    .join('|');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const eews = useMemo(() => allEews.filter((e) => isEewActive(e, Date.now())), [allEews, activeKey]);
   const alerts = collectAlerts(eews, quakes, tsunami, now);
   const demoActive = quakes.some((q) => q.source === 'demo') || allEews.some((e) => e.source === 'demo');
 
@@ -68,7 +80,7 @@ export function App() {
   return (
     <div className="relative flex h-dvh flex-col bg-slate-950 text-slate-100">
       <div ref={headerRef} className="absolute inset-x-0 top-0 z-20">
-        <StatusBar conn={conn} demoActive={demoActive} onDemo={demoActive ? clearDemo : injectDemo} />
+        <StatusBar conn={conn} demoActive={demoActive} />
         <AlertBanner alerts={alerts} />
       </div>
 
@@ -86,6 +98,7 @@ export function App() {
           />
         </div>
 
+        <QuakeAlert quakes={quakes} eews={eews} />
         <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />
 
         <aside className="flex flex-col gap-2 p-2 lg:absolute lg:top-[calc(var(--header-h)+0.75rem)] lg:right-3 lg:max-h-[calc(100%-var(--header-h)-4.25rem)] lg:w-[26rem] lg:overflow-y-auto lg:p-0">
