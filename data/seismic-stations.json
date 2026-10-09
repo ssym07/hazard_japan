@@ -1,0 +1,7 @@
+[
+  {"net": "JP", "sta": "JMM", "loc": "", "cha": "BHZ", "name": "宮城丸森", "pref": "宮城県", "lat": 37.869, "lng": 140.79, "note": "日本海溝・仙台"},
+  {"net": "G", "sta": "INU", "loc": "00", "cha": "BHZ", "name": "犬山", "pref": "愛知県", "lat": 35.35, "lng": 137.029, "note": "名古屋"},
+  {"net": "JP", "sta": "JWT", "loc": "", "cha": "BHZ", "name": "京都和知", "pref": "京都府", "lat": 35.286, "lng": 135.399, "note": "京阪"},
+  {"net": "JP", "sta": "JMN", "loc": "", "cha": "BHZ", "name": "高知物部", "pref": "高知県", "lat": 33.731, "lng": 133.876, "note": "南海トラフ"},
+  {"net": "JP", "sta": "JSU", "loc": "", "cha": "BHZ", "name": "鹿児島鈴山", "pref": "鹿児島県", "lat": 31.509, "lng": 130.453, "note": "日向灘"}
+]

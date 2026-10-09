@@ -27,10 +27,35 @@ function loadSaved(): string | undefined {
   }
 }
 
-function embedUrl(c: Camera) {
-  const q = 'autoplay=1&mute=1&playsinline=1';
-  if (c.youtube.videoId) return `https://www.youtube.com/embed/${c.youtube.videoId}?${q}`;
-  return `https://www.youtube.com/embed/live_stream?channel=${c.youtube.channelId}&${q}`;
+const EMBED_QUERY = 'autoplay=1&mute=1&playsinline=1';
+
+/**
+ * 埋め込み URL を決める。videoId があればそれを使う。
+ * channelId だけのカメラ（配信をやり直すたびに動画 ID が変わるもの）は、
+ * 開発サーバーの /api/yt-live で現在の動画 ID を解決する。解決できなければチャンネル埋め込みに戻す。
+ */
+function useEmbedUrl(c: Camera | undefined): string | null {
+  const [resolved, setResolved] = useState<{ channel: string; url: string } | null>(null);
+  const channel = c && !c.youtube.videoId ? c.youtube.channelId : undefined;
+
+  useEffect(() => {
+    if (!channel) return;
+    let cancelled = false;
+    const fallback = `https://www.youtube.com/embed/live_stream?channel=${channel}&${EMBED_QUERY}`;
+    fetch(`/api/yt-live?channel=${channel}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ videoId: string | null }>) : { videoId: null }))
+      .catch(() => ({ videoId: null }))
+      .then(({ videoId }) => {
+        if (!cancelled) setResolved({ channel, url: videoId ? `https://www.youtube.com/embed/${videoId}?${EMBED_QUERY}` : fallback });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [channel]);
+
+  if (!c) return null;
+  if (c.youtube.videoId) return `https://www.youtube.com/embed/${c.youtube.videoId}?${EMBED_QUERY}`;
+  return resolved && resolved.channel === channel ? resolved.url : null;
 }
 
 /** 簡易距離（度）。並べ替え用途なので球面距離でなくてよい */
@@ -72,6 +97,7 @@ interface Props {
 }
 
 export function CameraPanel({ sorted, active, onChoose, nearest }: Props) {
+  const src = useEmbedUrl(active);
   return (
     <Panel title="ライブカメラ" right={nearest ? '震源に近い順' : '地図のカメラをタップで切替'} className="shrink-0">
       {!active ? (
@@ -81,15 +107,19 @@ export function CameraPanel({ sorted, active, onChoose, nearest }: Props) {
       ) : (
         <>
           <div className="aspect-video w-full bg-black">
-            <iframe
-              key={active.id}
-              src={embedUrl(active)}
-              title={active.name}
-              className="h-full w-full"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
+            {src ? (
+              <iframe
+                key={src}
+                src={src}
+                title={active.name}
+                className="h-full w-full"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : (
+              <div className="grid h-full place-items-center text-xs text-slate-500">配信を探しています…</div>
+            )}
           </div>
           <p className="truncate px-3 pt-1.5 text-xs text-slate-400">
             {active.pref} {active.name}

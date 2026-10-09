@@ -11,7 +11,7 @@ export function NewsTicker({ news }: { news: NewsEvent[] }) {
   const loop = [...items, ...items];
   return (
     <div className="ticker group relative flex overflow-hidden py-2" style={{ ['--ticker-duration' as string]: `${items.length * 8}s` }}>
-      <span className="z-10 shrink-0 bg-slate-950 pr-3 pl-3 text-xs font-bold text-sky-400">NHK</span>
+      <span className="z-10 shrink-0 bg-slate-950 pr-3 pl-3 text-xs font-bold text-sky-400">NEWS</span>
       <div className="ticker-track flex shrink-0 gap-10 whitespace-nowrap group-hover:[animation-play-state:paused]">
         {loop.map((n, i) => (
           <a
@@ -22,6 +22,7 @@ export function NewsTicker({ news }: { news: NewsEvent[] }) {
             className={`text-sm hover:underline ${n.relatedKinds.length ? 'font-semibold text-amber-300' : 'text-slate-300'}`}
           >
             <span className="mr-2 text-xs text-slate-500">{formatHM(n.publishedAt)}</span>
+            <span className="mr-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-normal text-slate-300">{n.publisher}</span>
             {n.title}
           </a>
         ))}

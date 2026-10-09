@@ -7,6 +7,7 @@ import { NewsTicker } from './components/NewsTicker';
 import { LatestQuake, QuakeList } from './components/QuakeList';
 import { StatusBar } from './components/StatusBar';
 import { TsunamiPanel } from './components/TsunamiPanel';
+import { WaveformPanel } from './components/WaveformPanel';
 import { injectDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
@@ -97,17 +98,14 @@ export function App() {
             <CameraPanel sorted={camera.sorted} active={camera.active} onChoose={camera.choose} nearest={focus != null} />
           </div>
           <TsunamiPanel tsunami={tsunami} />
-          <section className="rounded-lg border border-slate-700/60 bg-slate-900/85 p-3 text-xs text-slate-400 shadow-lg backdrop-blur">
-            <h2 className="mb-1 font-semibold text-slate-300">土砂災害</h2>
-            未実装（フェーズ4で気象庁キキクルを表示予定）
-          </section>
+          <WaveformPanel />
         </aside>
       </main>
 
       <footer className="border-t border-slate-800 bg-slate-950">
         <NewsTicker news={news} />
         <p className="px-3 pb-1 text-[10px] text-slate-500">
-          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ NHK ニュース ／ ライブカメラは各配信元。本画面は公式の警報ではありません。
+          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: NHK・Yahoo!・朝日・毎日・Google ニュース ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
         </p>
       </footer>
     </div>

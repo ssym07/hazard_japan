@@ -1,13 +1,13 @@
 // 上流ソースへの接続。MVP ではブラウザから直接接続する（いずれも CORS 許可済み）。
 
-import { fromP2P, fromWolfxEew, nowISO, type NewsEvent } from '@hazard/shared';
+import { fromP2P, fromWolfxEew, nowISO } from '@hazard/shared';
 import { useEffect } from 'react';
+import { loadNews } from '../news';
 import { ingest, setConn, setNews, type EventState } from '../stores/events';
 
 const P2P_HISTORY = 'https://api.p2pquake.net/v2/history';
 const P2P_WS = 'wss://api.p2pquake.net/v2/ws';
 const WOLFX_WS = 'wss://ws-api.wolfx.jp/jma_eew';
-const NHK_RSS = 'https://www3.nhk.or.jp/rss/news/cat0.xml';
 const NEWS_INTERVAL_MS = 5 * 60 * 1000;
 
 /** 切断時に指数バックオフで再接続する WebSocket */
@@ -61,42 +61,6 @@ async function loadP2PHistory() {
   });
 }
 
-const HAZARD_WORDS: [RegExp, NewsEvent['relatedKinds'][number]][] = [
-  [/地震|震度|震源/, 'quake'],
-  [/津波/, 'tsunami'],
-  [/土砂|がけ崩れ|土石流|大雨/, 'landslide'],
-];
-
-async function loadNews() {
-  const xml = await fetch(NHK_RSS).then((r) => r.text());
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  const receivedAt = nowISO();
-  const news = [...doc.querySelectorAll('item')].map((item, i): NewsEvent => {
-    const title = item.querySelector('title')?.textContent ?? '';
-    const url = item.querySelector('link')?.textContent ?? '';
-    const pub = item.querySelector('pubDate')?.textContent;
-    const publishedAt = pub ? new Date(pub).toISOString() : receivedAt;
-    const relatedKinds = HAZARD_WORDS.filter(([re]) => re.test(title)).map(([, k]) => k);
-    return {
-      kind: 'news',
-      id: `rss:${url || i}`,
-      eventKey: `news:${url || i}`,
-      revision: 0,
-      source: 'rss',
-      status: 'actual',
-      issuedAt: publishedAt,
-      receivedAt,
-      severity: 0,
-      title,
-      url,
-      publisher: 'NHK',
-      publishedAt,
-      relatedKinds,
-    };
-  });
-  setNews(news);
-}
-
 export function useEventStream() {
   useEffect(() => {
     loadP2PHistory().catch(() => setConn('p2p', 'error'));
@@ -112,7 +76,10 @@ export function useEventStream() {
 
     const pollNews = () =>
       loadNews()
-        .then(() => setConn('news', 'open'))
+        .then((news) => {
+          setNews(news);
+          setConn('news', 'open');
+        })
         .catch(() => setConn('news', 'error'));
     pollNews();
     const newsTimer = setInterval(pollNews, NEWS_INTERVAL_MS);

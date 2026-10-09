@@ -4,3 +4,4 @@ export * from './severity';
 export * from './time';
 export * from './adapters/p2p';
 export * from './adapters/wolfx';
+export * from './miniseed';
