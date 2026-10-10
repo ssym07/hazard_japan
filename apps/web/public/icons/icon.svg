@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 背景（マスク可能アイコンのため全面を塗る） -->
+  <rect width="512" height="512" fill="#0f172a"/>
+  <!-- 震源から広がる波（安全領域＝中央 80% に収める） -->
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#60a5fa" stroke-width="10" stroke-dasharray="24 16" opacity="0.8"/>
+  <circle cx="256" cy="256" r="100" fill="#ef4444" fill-opacity="0.15" stroke="#f87171" stroke-width="12"/>
+  <!-- 地震波形 -->
+  <polyline fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
+    points="106,256 166,256 186,226 206,286 226,176 246,336 266,196 286,306 306,236 326,266 346,256 406,256"/>
+</svg>
