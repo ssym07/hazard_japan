@@ -1,4 +1,4 @@
-import { INTENSITY_COLOR, type AreaIntensity, type EewEvent, type Intensity, type QuakeEvent } from '@hazard/shared';
+import { INTENSITY_COLOR, type AreaIntensity, type EewEvent, type Intensity, type LatLng, type QuakeEvent, type TsunamiEvent } from '@hazard/shared';
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
@@ -6,6 +6,7 @@ import type { Camera } from '../components/CameraPanel';
 import { addEewLayers, updateEewAreas, waveFeatures } from './eewLayers';
 import { addQuakeAreaLayers, updateQuakeAreas } from './quakeAreaLayers';
 import { loadDarkStyle, MAP_ATTRIBUTION } from './styles';
+import { addTsunamiLabelLayer, addTsunamiLayers, animateTsunami, clearTsunamiRipples, updateTsunamiAreas, type TsunamiScene } from './tsunamiLayers';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
 const colorExpr = [
@@ -32,7 +33,7 @@ function panelPadding(): maplibregl.PaddingOptions {
   const lg = window.matchMedia('(min-width: 1024px)').matches;
   const top = headerHeight();
   // スマホでは地図がヘッダーの下に置かれるので、ヘッダー分の余白は不要
-  return lg ? { left: 380, right: 440, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: 8, bottom: 48 };
+  return lg ? { left: 310, right: 360, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: 8, bottom: 48 };
 }
 
 interface Props {
@@ -47,6 +48,9 @@ interface Props {
   quakeAreas: AreaIntensity[];
   /** true なら緊急地震速報の予想震度より、地震情報の観測震度を優先して塗る */
   preferObserved: boolean;
+  tsunami: TsunamiEvent | null;
+  /** 津波の波紋の中心（津波の原因となった地震の震源） */
+  tsunamiOrigin: LatLng | null;
 }
 
 function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSON.FeatureCollection {
@@ -77,6 +81,7 @@ function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSO
 /** スタイル読み込みのたびに震源レイヤーを追加し直す */
 function addOverlays(map: maplibregl.Map) {
   addQuakeAreaLayers(map);
+  addTsunamiLayers(map);
   addEewLayers(map);
   map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
@@ -115,12 +120,13 @@ function addOverlays(map: maplibregl.Map) {
       'circle-color': '#0f172a',
     },
   });
+  addTsunamiLabelLayer(map);
 }
 
 const CAMERA_ICON =
   '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l3.4-2.3A1 1 0 0 1 22 8v8a1 1 0 0 1-1.6.8L17 14.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>';
 
-export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved }: Props) {
+export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved, tsunami, tsunamiOrigin }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const eewMarkers = useRef<maplibregl.Marker[]>([]);
@@ -132,6 +138,12 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   // スタイルを読み込むたびに増える。追加し直したレイヤーへデータを入れ直すため、各 effect の依存に使う
   const [styleVersion, setStyleVersion] = useState(0);
   const ready = styleVersion > 0;
+  // 読み込み完了時の全国表示が済んだか。済む前に移動しても全国表示で上書きされるため、移動はその後に回す
+  const initialFitDone = useRef(false);
+  const afterInitialFit = (map: maplibregl.Map, move: () => void) => {
+    if (initialFitDone.current) move();
+    else map.once('load', move);
+  };
 
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -151,6 +163,7 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     map.once('load', () => {
       map.resize();
       map.fitBounds(JAPAN_BOUNDS, { animate: false });
+      initialFitDone.current = true;
     });
     // ベース地図のスタイルが参照するアイコンのうち、スプライトにないものは空画像で埋める（警告の抑制）
     map.on('styleimagemissing', (e) => {
@@ -231,7 +244,8 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     for (const e of eews) {
       if (seenEew.current.has(e.eventKey) || !e.hypocenter) continue;
       seenEew.current.add(e.eventKey);
-      map.flyTo({ center: [e.hypocenter.position.lng, e.hypocenter.position.lat], zoom: 6, speed: 1.6 });
+      const center: [number, number] = [e.hypocenter.position.lng, e.hypocenter.position.lat];
+      afterInitialFit(map, () => map.flyTo({ center, zoom: 6, speed: 1.6 }));
     }
   }, [styleVersion, eews]);
 
@@ -257,6 +271,55 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [styleVersion, eews]);
+
+  // 津波警報・注意報の区域
+  const [tsunamiScene, setTsunamiScene] = useState<TsunamiScene | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    let cancelled = false;
+    updateTsunamiAreas(map, tsunami, tsunamiOrigin).then((scene) => {
+      if (!cancelled) setTsunamiScene(scene);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [styleVersion, tsunami, tsunamiOrigin]);
+
+  // 新しい津波の発表が届いたら、対象の海岸と震源がすべて見える範囲へ移動する（同じ発表では動かさない）
+  const seenTsunami = useRef(new Set<string>());
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tsunami || !tsunamiScene || seenTsunami.current.has(tsunami.id)) return;
+    seenTsunami.current.add(tsunami.id);
+    const { bounds } = tsunamiScene;
+    afterInitialFit(map, () => map.fitBounds(bounds, { maxZoom: 7, speed: 1.4 }));
+    // tsunami が変わると tsunamiScene も作り直されるので、tsunamiScene の更新だけを見る
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tsunamiScene]);
+
+  // 津波: 海岸線の点滅・震源からの波紋（発表中のみアニメーション）
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (!tsunamiScene) {
+      clearTsunamiRipples(map);
+      return;
+    }
+    let raf = 0;
+    let last = 0;
+    const tick = (ts: number) => {
+      raf = requestAnimationFrame(tick);
+      if (ts - last < 50) return; // 約 20fps
+      last = ts;
+      animateTsunami(map, tsunamiScene, tsunamiOrigin, Date.now());
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTsunamiRipples(map);
+    };
+  }, [styleVersion, tsunamiScene, tsunamiOrigin]);
 
   // 緊急地震速報の震源（× マーカー）
   useEffect(() => {

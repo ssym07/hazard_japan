@@ -2,7 +2,7 @@
   {
     "id": "nankai",
     "title": "南海トラフ（紀伊半島沖）M8.0",
-    "description": "架空の訓練シナリオ。続報で規模が大きくなり、警報地域が広がっていく。",
+    "description": "架空の訓練シナリオ。続報で規模が大きくなり、警報地域が広がっていく。約2分後に大津波警報。",
     "hypocenter": { "name": "紀伊半島沖", "lat": 33.4, "lng": 135.8, "depth": 20 },
     "reports": [
       { "t": 5, "magnitude": 6.4, "isWarn": false },
@@ -11,19 +11,49 @@
       { "t": 20, "magnitude": 7.9, "isWarn": true },
       { "t": 35, "magnitude": 8.0, "isWarn": true, "isFinal": true }
     ],
-    "quake": { "t": 120, "tsunami": "warning" }
+    "quake": { "t": 120, "tsunami": "warning" },
+    "tsunami": {
+      "t": 125,
+      "areas": [
+        { "name": "和歌山県", "grade": "MajorWarning", "height": "１０ｍ" },
+        { "name": "三重県南部", "grade": "MajorWarning", "height": "５ｍ" },
+        { "name": "徳島県", "grade": "Warning", "height": "３ｍ", "arrivalMin": 15 },
+        { "name": "高知県", "grade": "Warning", "height": "３ｍ", "arrivalMin": 20 },
+        { "name": "淡路島南部", "grade": "Warning", "height": "３ｍ", "arrivalMin": 30 },
+        { "name": "愛知県外海", "grade": "Warning", "height": "３ｍ", "arrivalMin": 25 },
+        { "name": "静岡県", "grade": "Warning", "height": "３ｍ", "arrivalMin": 30 },
+        { "name": "伊勢・三河湾", "grade": "Warning", "height": "３ｍ", "arrivalMin": 40 },
+        { "name": "大阪府", "grade": "Watch", "height": "１ｍ", "arrivalMin": 60 },
+        { "name": "兵庫県瀬戸内海沿岸", "grade": "Watch", "height": "１ｍ", "arrivalMin": 70 },
+        { "name": "愛媛県宇和海沿岸", "grade": "Watch", "height": "１ｍ", "arrivalMin": 45 },
+        { "name": "大分県豊後水道沿岸", "grade": "Watch", "height": "１ｍ", "arrivalMin": 50 },
+        { "name": "宮崎県", "grade": "Watch", "height": "１ｍ", "arrivalMin": 50 },
+        { "name": "鹿児島県東部", "grade": "Watch", "height": "１ｍ", "arrivalMin": 60 },
+        { "name": "伊豆諸島", "grade": "Watch", "height": "１ｍ", "arrivalMin": 40 },
+        { "name": "相模湾・三浦半島", "grade": "Watch", "height": "１ｍ", "arrivalMin": 50 },
+        { "name": "千葉県九十九里・外房", "grade": "Watch", "height": "１ｍ", "arrivalMin": 60 }
+      ]
+    }
   },
   {
     "id": "miyagi",
     "title": "宮城県沖 M7.2（深さ50km）",
-    "description": "架空の訓練シナリオ。やや深い地震で、P 波・S 波の差が大きく見える。",
+    "description": "架空の訓練シナリオ。やや深い地震で、P 波・S 波の差が大きく見える。約1分半後に津波注意報。",
     "hypocenter": { "name": "宮城県沖", "lat": 38.3, "lng": 141.9, "depth": 50 },
     "reports": [
       { "t": 9, "magnitude": 6.1, "isWarn": false },
       { "t": 12, "magnitude": 6.8, "isWarn": true },
       { "t": 22, "magnitude": 7.2, "isWarn": true, "isFinal": true }
     ],
-    "quake": { "t": 90, "tsunami": "watch" }
+    "quake": { "t": 90, "tsunami": "watch" },
+    "tsunami": {
+      "t": 95,
+      "areas": [
+        { "name": "宮城県", "grade": "Watch", "height": "１ｍ", "arrivalMin": 20 },
+        { "name": "岩手県", "grade": "Watch", "height": "１ｍ", "arrivalMin": 30 },
+        { "name": "福島県", "grade": "Watch", "height": "１ｍ", "arrivalMin": 30 }
+      ]
+    }
   },
   {
     "id": "tokyo",

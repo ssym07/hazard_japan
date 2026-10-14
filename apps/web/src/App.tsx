@@ -1,4 +1,4 @@
-import type { LatLng } from '@hazard/shared';
+import type { LatLng, QuakeEvent } from '@hazard/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AlertBanner, collectAlerts } from './components/AlertBanner';
 import { cameras, useCameraSelection } from './components/CameraPanel';
@@ -14,6 +14,15 @@ import { useQuakeAreas } from './hooks/useQuakeAreas';
 import { LAYOUT_EVENT, MapView } from './map/MapView';
 import { startReplay } from './replay';
 import { isEewActive, select, useEvents } from './stores/events';
+
+function findTsunamiQuake(quakes: QuakeEvent[], issuedAt: string): QuakeEvent | undefined {
+  const issued = Date.parse(issuedAt);
+  const before = quakes.filter((q) => q.hypocenter && Date.parse(q.originTime) <= issued);
+  return (
+    before.find((q) => q.tsunami === 'warning' || q.tsunami === 'watch') ??
+    before.find((q) => issued - Date.parse(q.originTime) <= 3600_000)
+  );
+}
 
 export function App() {
   useEventStream();
@@ -50,6 +59,15 @@ export function App() {
   const focus = useMemo<LatLng | null>(
     () => (focusLat != null && focusLng != null ? { lat: focusLat, lng: focusLng } : null),
     [focusLat, focusLng],
+  );
+
+  // 津波の波紋の中心: 津波の発表より前の地震のうち、津波ありとされた直近のもの（なければ 1 時間以内の直近の地震）
+  const tsunamiQuake = tsunami && !tsunami.cancelled ? findTsunamiQuake(quakes, tsunami.issuedAt) : undefined;
+  const tsunamiLat = tsunamiQuake?.hypocenter?.position.lat;
+  const tsunamiLng = tsunamiQuake?.hypocenter?.position.lng;
+  const tsunamiOrigin = useMemo<LatLng | null>(
+    () => (tsunamiLat != null && tsunamiLng != null ? { lat: tsunamiLat, lng: tsunamiLng } : null),
+    [tsunamiLat, tsunamiLng],
   );
 
   const camera = useCameraSelection(focus);
@@ -105,6 +123,8 @@ export function App() {
             onCameraSelect={chooseCamera}
             quakeAreas={quakeAreas}
             preferObserved={preferObserved}
+            tsunami={tsunami}
+            tsunamiOrigin={tsunamiOrigin}
           />
         </div>
 
@@ -121,7 +141,7 @@ export function App() {
           onClick={(e) => e.currentTarget.classList.toggle('max-lg:line-clamp-1')}
           className="px-3 pb-1 text-[10px] text-slate-500 max-lg:line-clamp-1"
         >
-          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: NHK・Yahoo!・朝日・毎日・Google ニュース ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
+          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: Yahoo!・TBS・日テレ・ライブドア・Google ニュース ／ 津波予報区: 気象庁 予報区等GISデータ ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
         </p>
       </footer>
     </div>

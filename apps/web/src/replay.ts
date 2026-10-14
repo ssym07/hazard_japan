@@ -4,7 +4,7 @@
 // 地域ごとの震度は、シナリオの震源・規模から簡易な距離減衰式で見積もる。
 // これは訓練用の架空データを作るためだけのもので、実際の予報・観測値ではない。
 
-import { fromWolfxEew, jstToISO, parseIntensity, quakeEventKey, quakeSeverity, type DomesticTsunami, type QuakeEvent } from '@hazard/shared';
+import { fromP2P, fromWolfxEew, jstToISO, parseIntensity, quakeEventKey, quakeSeverity, type DomesticTsunami, type QuakeEvent } from '@hazard/shared';
 import { useSyncExternalStore } from 'react';
 import scenariosJson from '../../../data/eew-scenarios.json';
 import { labelPoint, loadAreaIndex } from './map/areaGeometry';
@@ -26,6 +26,19 @@ export interface Scenario {
   reports: ScenarioReport[];
   /** 最終報のあとに届く震度情報 */
   quake?: { t: number; tsunami: DomesticTsunami };
+  /** 津波警報・注意報 */
+  tsunami?: { t: number; areas: ScenarioTsunamiArea[] };
+}
+
+interface ScenarioTsunamiArea {
+  /** 津波予報区の名前 */
+  name: string;
+  /** P2P地震情報の表記 */
+  grade: 'MajorWarning' | 'Warning' | 'Watch';
+  /** 予想される高さ（"３ｍ" など、P2P地震情報と同じ全角表記） */
+  height: string;
+  /** 地震発生から第1波の到達までの分数。省略すると「ただちに来襲」 */
+  arrivalMin?: number;
 }
 
 export const scenarios = scenariosJson as Scenario[];
@@ -208,6 +221,30 @@ export async function startReplay(id: string) {
         };
         ingest(quake);
       }, q.t * 1000),
+    );
+  }
+
+  // 津波警報・注意報は P2P地震情報の電文形式に組み立てて fromP2P に通す
+  const ts = sc.tsunami;
+  if (ts) {
+    timers.push(
+      setTimeout(() => {
+        const raw = {
+          code: 552,
+          id: `${eventId}:tsunami`,
+          cancelled: false,
+          issue: { time: jst(origin + ts.t * 1000) },
+          areas: ts.areas.map((a) => ({
+            grade: a.grade,
+            immediate: a.arrivalMin == null,
+            name: a.name,
+            firstHeight: a.arrivalMin == null ? { condition: 'ただちに津波来襲と予測' } : { arrivalTime: jst(origin + a.arrivalMin * 60_000) },
+            maxHeight: { description: a.height },
+          })),
+        };
+        const e = fromP2P(raw);
+        if (e) ingest({ ...e, source: 'demo', status: 'training' });
+      }, ts.t * 1000),
     );
   }
 

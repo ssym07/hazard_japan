@@ -163,6 +163,7 @@ http://localhost:5173 を開く。同じ LAN 内のスマホからは、ター�
 | ファイル | 内容 | 生成方法 |
 |---|---|---|
 | `apps/web/public/geo/eew-areas.json` | 地震情報／細分区域のポリゴン（緊急地震速報の予想震度の塗り分け用） | `scripts/build-eew-areas.sh`（気象庁 予報区等GISデータから） |
+| `apps/web/public/geo/tsunami-areas.json` | 津波予報区の海岸線（津波警報・注意報の描画用） | `scripts/build-tsunami-areas.sh`（気象庁 予報区等GISデータから） |
 | `packages/shared/src/data/tjma2001.json` | JMA2001 走時表（P 波・S 波の到達円の計算用） | `scripts/build-traveltime.py`（気象庁 走時表から） |
 
 ### Cloudflare へのデプロイ

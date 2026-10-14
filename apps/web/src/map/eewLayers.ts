@@ -93,8 +93,8 @@ export async function updateEewAreas(map: maplibregl.Map, eews: EewEvent[]) {
 
 const EARTH_RADIUS_KM = 6371;
 
-/** 中心から半径 r km の円（測地線）をポリゴンで返す */
-function circle(lng: number, lat: number, rKm: number, steps = 96): GeoJSON.Polygon {
+/** 中心から半径 r km の円（測地線）をポリゴンで返す。津波の波紋でも使う */
+export function circle(lng: number, lat: number, rKm: number, steps = 96): GeoJSON.Polygon {
   const φ1 = (lat * Math.PI) / 180;
   const λ1 = (lng * Math.PI) / 180;
   const δ = rKm / EARTH_RADIUS_KM;

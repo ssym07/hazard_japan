@@ -3,6 +3,15 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 
+/**
+ * PC の左右の列の中身の縮小率。列の幅をこの割合にし、中のパネルは CSS の zoom で縮める
+ * （パネルの中身は縮小前の大きさで組まれ、表示だけが小さくなる）。
+ * zoom を掛けた要素の offsetHeight は縮小前の値なので、列の計算には実寸（measure）を使う。
+ */
+export const COLUMN_ZOOM = 0.8;
+/** zoom を掛けたパネルの画面上の高さ（px） */
+export const measure = (el: Element | null | undefined) => el?.getBoundingClientRect().height ?? 0;
+
 /** つまみの高さ＋列内の間隔（px） */
 export const HANDLE_H = 16 + 8;
 

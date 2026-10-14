@@ -112,7 +112,9 @@ export function CameraPanel({ sorted, active, onChoose, nearest, videoOnly = fal
         </div>
       ) : (
         <>
-          <div className="aspect-video w-full bg-black">
+          {/* PC では右の列を zoom で縮小している（COLUMN_ZOOM）が、iframe の中身は zoom に追従せず枠とずれるため、
+              映像の枠だけ 1/0.8 倍に戻す（幅は列いっぱいのまま、iframe は等倍で描かれる） */}
+          <div className="aspect-video w-full bg-black lg:[zoom:1.25]">
             {src ? (
               <iframe
                 key={src}
