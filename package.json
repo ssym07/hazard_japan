@@ -7,7 +7,8 @@
     "build": "pnpm --filter @hazard/web build",
     "typecheck": "pnpm -r typecheck",
     "preview:worker": "pnpm --filter @hazard/worker run preview",
-    "release": "pnpm --filter @hazard/worker run deploy"
+    "release": "pnpm --filter @hazard/worker run deploy",
+    "check:cameras": "node scripts/check-cameras.mjs"
   },
   "packageManager": "pnpm@10.34.6",
   "devDependencies": {
