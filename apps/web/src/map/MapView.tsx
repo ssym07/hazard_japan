@@ -21,6 +21,8 @@ const JAPAN_BOUNDS: [[number, number], [number, number]] = [
   [148, 45.5],
 ];
 
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
 /** ヘッダーや左右パネルのサイズが変わったときに App から通知されるイベント */
 export const LAYOUT_EVENT = 'hazard:layout';
 
@@ -30,10 +32,10 @@ function headerHeight() {
 
 /** 地図に重なるヘッダー・左右パネルの分だけ地図の中心をずらす */
 function panelPadding(): maplibregl.PaddingOptions {
-  const lg = window.matchMedia('(min-width: 1024px)').matches;
+  const lg = isDesktop();
   const top = headerHeight();
-  // スマホでは地図がヘッダーの下に置かれるので、ヘッダー分の余白は不要
-  return lg ? { left: 310, right: 360, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: 8, bottom: 48 };
+  // スマホではヘッダーと最新の地震の窓（約 60px）が地図の上端に重なる
+  return lg ? { left: 310, right: 360, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: top + 72, bottom: 24 };
 }
 
 interface Props {
@@ -156,6 +158,13 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
         [170, 58],
       ],
       attributionControl: false,
+      // スマホでは地図が画面のほぼ全体を占めるので、1 本指はページのスクロール、2 本指で地図を動かす
+      cooperativeGestures: !isDesktop(),
+      locale: {
+        'CooperativeGesturesHandler.MobileHelpText': '2本指で地図を操作できます',
+        'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + スクロールで地図を拡大・縮小できます',
+        'CooperativeGesturesHandler.MacHelpText': '⌘ + スクロールで地図を拡大・縮小できます',
+      },
     });
     map.setPadding(panelPadding());
     map.fitBounds(JAPAN_BOUNDS, { animate: false });
@@ -184,7 +193,14 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     const updateCameraDensity = () => map.getContainer().classList.toggle('cams-compact', map.getZoom() < 5.8);
     map.on('zoom', updateCameraDensity);
     updateCameraDensity();
-    const onResize = () => map.setPadding(panelPadding());
+    const onResize = () => {
+      map.setPadding(panelPadding());
+      // 画面幅が PC とスマホの境目をまたいだら、2 本指操作を切り替える
+      if (isDesktop() === map.cooperativeGestures.isEnabled()) {
+        if (isDesktop()) map.cooperativeGestures.disable();
+        else map.cooperativeGestures.enable();
+      }
+    };
     window.addEventListener('resize', onResize);
     window.addEventListener(LAYOUT_EVENT, onResize);
     mapRef.current = map;
@@ -370,9 +386,10 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   return (
     <div className="relative h-full w-full">
       <div ref={container} className="h-full w-full" />
-      {/* 地図操作と出典。PC では左右のパネルに隠れないよう下中央に置く */}
+      {/* 地図操作と出典。PC では左右のパネルに隠れないよう下中央に置く。
+          スマホでは 2 本指で拡大・縮小できるので、操作ボタンは出さない（出典は常に表示する） */}
       <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-col items-center gap-1 px-2">
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-slate-900/85 p-1 text-xs shadow-lg backdrop-blur">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-slate-900/85 p-1 text-xs shadow-lg backdrop-blur max-lg:hidden">
           <button type="button" aria-label="拡大" onClick={() => mapRef.current?.zoomIn()} className="map-btn">
             ＋
           </button>

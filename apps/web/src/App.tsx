@@ -109,10 +109,11 @@ export function App() {
       </div>
 
       {/* PC: 地図を全面に敷き、左右のパネルを重ねる
-          スマホ: 2 列のグリッド。最新の地震を地図の左横に置き、それ以外は横幅いっぱいに並べる
-          （緊急地震速報 → 最新の地震｜地図 → カメラ → 津波 → 地震履歴 → 波形） */}
-      <main className="relative min-h-0 flex-1 overflow-y-auto max-lg:grid max-lg:grid-cols-[minmax(0,6.25rem)_minmax(0,1fr)] max-lg:content-start max-lg:gap-2 max-lg:p-2 max-lg:pt-[calc(var(--header-h)+0.5rem)] lg:overflow-hidden">
-        <div className="h-[55dvh] min-h-72 shrink-0 overflow-hidden max-lg:order-3 max-lg:rounded-lg max-lg:border max-lg:border-slate-700/60 lg:absolute lg:inset-0 lg:h-auto">
+          スマホ: 地図を画面の上端から横幅いっぱいに敷き、ヘッダーと最新の地震の窓を重ねる。
+          地図は表示領域のほぼ全体を使い、下端から次のパネルの見出しを少しだけ見せてスクロールできることを示す。
+          その下に 津波 → 地震履歴 → カメラ → 波形 を縦に並べる */}
+      <main className="relative min-h-0 flex-1 overflow-y-auto max-lg:flex max-lg:flex-col max-lg:gap-2 max-lg:pb-2 lg:overflow-hidden">
+        <div className="h-[calc(100%-2.25rem)] min-h-80 shrink-0 overflow-hidden max-lg:order-1 lg:absolute lg:inset-0 lg:h-auto">
           <MapView
             quakes={quakes}
             eews={eews}

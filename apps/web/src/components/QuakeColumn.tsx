@@ -52,14 +52,19 @@ export function QuakeColumn({ quakes, eews, selectedKey, onSelect, alerting }: P
     >
       <ColumnHandle label="左の列の高さを変える" title="ドラッグで高さを変更（ダブルクリックで履歴の表示／非表示）" {...handleProps} />
 
-      {/* 中のパネルは COLUMN_ZOOM（0.8）で縮小する */}
-      <div ref={pinned} className="max-lg:contents lg:flex lg:shrink-0 lg:flex-col lg:gap-2 lg:[zoom:0.8]">
-        <EewPanel eews={eews} className="max-lg:order-1 max-lg:col-span-2" />
-        {latest && (
-          <LatestQuake q={latest} selected={latest.eventKey === selectedKey} onSelect={onSelect} className="max-lg:order-2 max-lg:h-[55dvh] max-lg:min-h-72" />
+      {/* PC: 中のパネルは COLUMN_ZOOM（0.8）で縮小する
+          スマホ: 緊急地震速報と最新の地震を、ヘッダーのすぐ下で地図に重ねる窓にする */}
+      <div
+        ref={pinned}
+        className="flex flex-col gap-2 max-lg:absolute max-lg:inset-x-2 max-lg:top-[calc(var(--header-h)+0.5rem)] max-lg:z-10 lg:shrink-0 lg:[zoom:0.8]"
+      >
+        <EewPanel eews={eews} />
+        {/* スマホでは地図を隠しすぎないよう、緊急地震速報が出ている間は最新の地震の窓を出さない */}
+        {latest && (desktop || eews.length === 0) && (
+          <LatestQuake q={latest} selected={latest.eventKey === selectedKey} onSelect={onSelect} />
         )}
       </div>
-      {showHistory && <QuakeList quakes={quakes.slice(1)} selectedKey={selectedKey} onSelect={onSelect} className="max-lg:order-6 max-lg:col-span-2 lg:[zoom:0.8]" />}
+      {showHistory && <QuakeList quakes={quakes.slice(1)} selectedKey={selectedKey} onSelect={onSelect} className="max-lg:order-3 max-lg:mx-2 lg:[zoom:0.8]" />}
     </aside>
   );
 }

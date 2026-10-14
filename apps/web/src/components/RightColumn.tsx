@@ -71,16 +71,16 @@ export function RightColumn({ camera, nearest, tsunami }: Props) {
       <ColumnHandle label="右の列の高さを変える" title="ドラッグで高さを変更（ダブルクリックで全表示／映像だけ）" {...handleProps} />
 
       {/* 中のパネルは COLUMN_ZOOM（0.8）で縮小する */}
-      <div ref={cam} id="camera-panel" className="shrink-0 scroll-mt-[calc(var(--header-h)+0.5rem)] max-lg:order-4 max-lg:col-span-2 lg:[zoom:0.8]">
+      <div ref={cam} id="camera-panel" className="shrink-0 scroll-mt-[calc(var(--header-h)+0.5rem)] max-lg:order-4 max-lg:mx-2 lg:[zoom:0.8]">
         <CameraPanel sorted={camera.sorted} active={camera.active} onChoose={camera.choose} nearest={nearest} videoOnly={level === 'video'} />
       </div>
       {(level === 'all' || level === 'tsunami') && (
-        <div ref={tsu} className="shrink-0 max-lg:order-5 max-lg:col-span-2 lg:[zoom:0.8]">
+        <div ref={tsu} className="shrink-0 max-lg:order-2 max-lg:mx-2 lg:[zoom:0.8]">
           <TsunamiPanel tsunami={tsunami} />
         </div>
       )}
       {level === 'all' && (
-        <div ref={wave} className="shrink-0 max-lg:order-7 max-lg:col-span-2 lg:[zoom:0.8]">
+        <div ref={wave} className="shrink-0 max-lg:order-5 max-lg:mx-2 lg:[zoom:0.8]">
           <WaveformPanel />
         </div>
       )}

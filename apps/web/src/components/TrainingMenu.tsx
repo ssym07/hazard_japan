@@ -26,15 +26,17 @@ export function TrainingMenu({ demoActive }: { demoActive: boolean }) {
     const sc = scenarios.find((s) => s.id === replay.scenarioId);
     const elapsed = replay.startedAt ? Math.floor((now - replay.startedAt) / 1000) : 0;
     return (
-      <button type="button" onClick={stopReplay} className="rounded bg-amber-600 px-2 py-1 text-xs text-black [text-shadow:none]">
-        ■ 訓練停止（{sc?.title} / 発生から{elapsed}秒）
+      <button type="button" onClick={stopReplay} className="rounded bg-amber-600 px-1 py-0.5 text-[11px] sm:px-2 sm:py-1 sm:text-xs text-black [text-shadow:none]">
+        {/* スマホでは幅が足りないので、シナリオ名を省いて「■ 訓練 12秒」とだけ出す */}
+        ■ 訓練<span className="max-sm:hidden">停止（{sc?.title} / 発生から{elapsed}秒）</span>
+        <span className="sm:hidden"> {elapsed}秒</span>
       </button>
     );
   }
 
   if (demoActive) {
     return (
-      <button type="button" onClick={clearDemo} className="rounded bg-amber-600 px-2 py-1 text-xs text-black [text-shadow:none]">
+      <button type="button" onClick={clearDemo} className="rounded bg-amber-600 px-1 py-0.5 text-[11px] sm:px-2 sm:py-1 sm:text-xs text-black [text-shadow:none]">
         デモ終了
       </button>
     );
@@ -51,7 +53,7 @@ export function TrainingMenu({ demoActive }: { demoActive: boolean }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="rounded bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700"
+        className="rounded bg-slate-800 px-1 py-0.5 text-[11px] sm:px-2 sm:py-1 sm:text-xs text-slate-300 hover:bg-slate-700"
       >
         訓練 ▾
       </button>
@@ -79,7 +81,7 @@ export function TrainingMenu({ demoActive }: { demoActive: boolean }) {
                     await unlockAudio();
                     playAlert(t, { force: true });
                   }}
-                  className="rounded bg-slate-800 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                  className="rounded bg-slate-800 px-1 py-0.5 text-[11px] sm:px-2 sm:py-1 sm:text-xs text-slate-200 hover:bg-slate-700"
                 >
                   ▶ {TIER_LABEL[t]}
                 </button>

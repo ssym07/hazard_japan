@@ -10,7 +10,7 @@ export function EewPanel({ eews, className = '' }: { eews: EewEvent[]; className
       {eews.map((e) => (
         <section
           key={e.eventKey}
-          className={`rounded-lg border-2 p-3 ${e.isWarning ? 'border-red-500 bg-red-950/80' : 'border-amber-500 bg-amber-950/60'}`}
+          className={`rounded-lg border-2 p-2 backdrop-blur lg:p-3 ${e.isWarning ? 'border-red-500 bg-red-950/80' : 'border-amber-500 bg-amber-950/60'}`}
         >
           <div className="flex items-center justify-between text-xs">
             <span className={`font-bold ${e.isWarning ? 'text-red-300' : 'text-amber-300'}`}>
@@ -21,7 +21,7 @@ export function EewPanel({ eews, className = '' }: { eews: EewEvent[]; className
               第{e.revision}報{e.isFinal && '（最終）'} ・ {formatAgo(e.originTime, now)}
             </span>
           </div>
-          <div className="mt-1 text-lg font-bold">{e.hypocenter?.name ?? '震源不明'}</div>
+          <div className="mt-1 text-base font-bold lg:text-lg">{e.hypocenter?.name ?? '震源不明'}</div>
           <div className="text-sm text-slate-300">
             最大予測震度 <span className="font-bold text-white">{formatIntensityRange(e.maxIntensity)}</span>
             {e.hypocenter?.magnitude != null && ` ・ M${e.hypocenter.magnitude.toFixed(1)}`}
@@ -29,7 +29,8 @@ export function EewPanel({ eews, className = '' }: { eews: EewEvent[]; className
             {e.isAssumption && ' ・ 仮定震源'}
           </div>
           {e.warnAreas.length > 0 && (
-            <div className="mt-2 text-xs text-slate-300">
+            // スマホでは地図に重ねるので、警報地域は 2 行までに抑える
+            <div className="mt-2 text-xs text-slate-300 max-lg:line-clamp-2">
               <span className="text-slate-500">強い揺れに警戒: </span>
               {e.warnAreas.map((a) => a.name).join('、')}
             </div>

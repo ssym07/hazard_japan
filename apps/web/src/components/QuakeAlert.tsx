@@ -96,37 +96,38 @@ export function QuakeAlert({ quakes, eews }: { quakes: QuakeEvent[]; eews: EewEv
   const intensityText = `震度${INTENSITY_LABEL[alert.intensity]}`;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-h)+1rem)] z-30 flex justify-center px-4">
+    // スマホでは地図を隠しすぎないよう、文字と余白を小さくした細い窓にする
+    <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-h)+0.5rem)] z-30 flex justify-center px-2 lg:top-[calc(var(--header-h)+1rem)] lg:px-4">
       <section
         role="alertdialog"
         aria-label={`${heading} ${intensityText}`}
-        className="quake-alert pointer-events-auto w-full max-w-xl overflow-hidden rounded-xl border-4 bg-slate-950/90 shadow-2xl backdrop-blur-xl"
+        className="quake-alert pointer-events-auto w-full max-w-xl overflow-hidden rounded-lg border-2 bg-slate-950/90 shadow-2xl backdrop-blur-xl lg:rounded-xl lg:border-4"
         style={{ borderColor: color.bg, ['--alert-color' as string]: color.bg }}
       >
-        <header className="flex items-center justify-between px-4 py-2 text-sm font-bold" style={{ backgroundColor: color.bg, color: color.fg }}>
+        <header className="flex items-center justify-between px-3 py-1 text-xs font-bold lg:px-4 lg:py-2 lg:text-sm" style={{ backgroundColor: color.bg, color: color.fg }}>
           <span>
             {alert.training && '［訓練］'}
             {heading}
           </span>
           <span className="font-normal">{formatQuakeTime(alert.originTime)}</span>
         </header>
-        <div className="flex items-center gap-4 px-4 py-4">
-          <div className="shrink-0 rounded-lg px-4 py-2 text-center" style={{ backgroundColor: color.bg, color: color.fg }}>
-            <div className="text-xs font-semibold">{alert.kind === 'eew' ? '予想震度' : '最大震度'}</div>
-            <div className="text-5xl leading-none font-black">{INTENSITY_LABEL[alert.intensity]}</div>
+        <div className="flex items-center gap-3 px-3 py-2 lg:gap-4 lg:px-4 lg:py-4">
+          <div className="shrink-0 rounded-lg px-2.5 py-1 text-center lg:px-4 lg:py-2" style={{ backgroundColor: color.bg, color: color.fg }}>
+            <div className="text-[10px] font-semibold lg:text-xs">{alert.kind === 'eew' ? '予想震度' : '最大震度'}</div>
+            <div className="text-3xl leading-none font-black lg:text-5xl">{INTENSITY_LABEL[alert.intensity]}</div>
           </div>
           <div className="min-w-0">
-            <div className="truncate text-2xl font-bold text-white">{alert.place}</div>
-            <div className="mt-1 text-sm text-slate-300">
+            <div className="truncate text-lg font-bold text-white lg:text-2xl">{alert.place}</div>
+            <div className="text-xs text-slate-300 lg:mt-1 lg:text-sm">
               {alert.kind === 'eew' ? `${intensityText}程度の強い揺れに警戒` : `${intensityText}を観測`}
             </div>
-            <div className="mt-1 text-sm text-slate-400 tabular-nums">
+            <div className="text-xs text-slate-400 tabular-nums lg:mt-1 lg:text-sm">
               M{alert.magnitude?.toFixed(1) ?? '-'} ・ 深さ {formatDepth(alert.depthKm)}
             </div>
           </div>
         </div>
-        <footer className="flex justify-end gap-2 border-t border-slate-800 px-4 py-2">
-          <button type="button" onClick={stopAlert} className="rounded bg-slate-800 px-3 py-1 text-sm text-slate-200 hover:bg-slate-700">
+        <footer className="flex justify-end gap-2 border-t border-slate-800 px-3 py-1 lg:px-4 lg:py-2">
+          <button type="button" onClick={stopAlert} className="rounded bg-slate-800 px-2.5 py-0.5 text-xs text-slate-200 hover:bg-slate-700 lg:px-3 lg:py-1 lg:text-sm">
             音を止める
           </button>
           <button
@@ -135,7 +136,7 @@ export function QuakeAlert({ quakes, eews }: { quakes: QuakeEvent[]; eews: EewEv
               stopAlert();
               dismiss();
             }}
-            className="rounded bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-900 hover:bg-white"
+            className="rounded bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-900 hover:bg-white lg:px-3 lg:py-1 lg:text-sm"
           >
             閉じる
           </button>

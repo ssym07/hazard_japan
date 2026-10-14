@@ -51,7 +51,7 @@ interface LatestQuakeProps {
 
 /**
  * 最新の地震。タップしなくても規模・深さ・震度が読めるよう大きく表示する。
- * スマホでは地図の左横の細い列（約 100px）に収まるよう、要素を縦に積んで小さくする。
+ * スマホでは地図の上端に重ねる横長の窓にし、タップで都道府県ごとの震度を開く。
  */
 export function LatestQuake({ q, selected, onSelect, className = '' }: LatestQuakeProps) {
   const desktop = useIsDesktop();
@@ -60,55 +60,80 @@ export function LatestQuake({ q, selected, onSelect, className = '' }: LatestQua
   const tsunamiAlert = q.tsunami === 'warning' || q.tsunami === 'watch';
   const magnitude = q.hypocenter?.magnitude?.toFixed(1) ?? '-';
   const depth = formatDepth(q.hypocenter?.depthKm);
+  if (!desktop) {
+    return (
+      <section className={`overflow-hidden rounded-lg border border-slate-700/60 bg-slate-900/80 shadow-lg backdrop-blur ${className}`}>
+        <button
+          type="button"
+          onClick={() => onSelect(selected ? null : q.eventKey)}
+          aria-expanded={selected}
+          className="flex w-full items-center gap-2.5 p-2 text-left"
+        >
+          <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-md" style={{ backgroundColor: color.bg, color: color.fg }}>
+            <span className="text-[8px] leading-none font-semibold">最大震度</span>
+            <span className="mt-0.5 text-xl leading-none font-bold">{q.maxIntensity ? INTENSITY_LABEL[q.maxIntensity] : '-'}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-1.5">
+              <span className="truncate text-sm font-bold text-white">{q.hypocenter?.name || '震源調査中'}</span>
+              {q.source === 'demo' && <span className="shrink-0 text-[10px] text-amber-400">デモ</span>}
+              <span className="ml-auto shrink-0 text-[10px] text-slate-400">最新の地震 {selected ? '▴' : '▾'}</span>
+            </div>
+            <div className="truncate text-[11px] text-slate-300 tabular-nums">
+              {formatQuakeTime(q.originTime)} ・ M{magnitude} ・ {depth}
+              {tsunami && (
+                <>
+                  {' ・ '}
+                  <span className={tsunamiAlert ? 'font-bold text-red-400' : ''}>{tsunami}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </button>
+        {selected && (
+          <div className="border-t border-slate-800 p-2">
+            <PrefChips q={q} />
+          </div>
+        )}
+      </section>
+    );
+  }
   return (
     <Panel title="最新の地震" right={q.source === 'demo' ? <span className="text-amber-400">デモ</span> : undefined} className={`shrink-0 ${className}`}>
       <button
         type="button"
         onClick={() => onSelect(selected ? null : q.eventKey)}
-        className={`block w-full space-y-1.5 p-1.5 text-left hover:bg-slate-800/40 lg:space-y-2.5 lg:p-3 ${selected ? 'bg-slate-800/50' : ''}`}
+        className={`block w-full space-y-2.5 p-3 text-left hover:bg-slate-800/40 ${selected ? 'bg-slate-800/50' : ''}`}
       >
         <div
-          className="flex flex-col items-center rounded-md px-1 py-1 lg:flex-row lg:justify-between lg:px-4 lg:py-2"
+          className="flex items-center justify-between rounded-md px-4 py-2"
           style={{ backgroundColor: color.bg, color: color.fg }}
         >
-          <span className="text-[9px] font-semibold lg:text-lg">最大震度</span>
-          <span className="text-3xl leading-none font-bold lg:text-4xl">{q.maxIntensity ? INTENSITY_LABEL[q.maxIntensity] : '-'}</span>
+          <span className="text-lg font-semibold">最大震度</span>
+          <span className="text-4xl leading-none font-bold">{q.maxIntensity ? INTENSITY_LABEL[q.maxIntensity] : '-'}</span>
         </div>
         <div>
-          <div className="text-[9px] leading-tight text-slate-400 lg:text-xs">{formatQuakeTime(q.originTime)}</div>
-          <div className="text-xs leading-tight font-bold text-white lg:text-xl">{q.hypocenter?.name || '震源調査中'}</div>
+          <div className="text-xs leading-tight text-slate-400">{formatQuakeTime(q.originTime)}</div>
+          <div className="text-xl leading-tight font-bold text-white">{q.hypocenter?.name || '震源調査中'}</div>
         </div>
-        {desktop ? (
-          <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded bg-slate-800/70 px-3 py-1.5">
-              <dt className="text-xs text-slate-400">マグニチュード</dt>
-              <dd className="text-2xl leading-tight font-semibold tabular-nums">{magnitude}</dd>
-            </div>
-            <div className="rounded bg-slate-800/70 px-3 py-1.5">
-              <dt className="text-xs text-slate-400">深さ</dt>
-              <dd className="text-2xl leading-tight font-semibold tabular-nums">{depth}</dd>
-            </div>
-          </dl>
-        ) : (
-          <dl className="space-y-0.5 text-xs tabular-nums">
-            <div className="flex items-baseline justify-between rounded bg-slate-800/70 px-1.5 py-0.5">
-              <dt className="text-[9px] text-slate-400">M</dt>
-              <dd className="font-semibold">{magnitude}</dd>
-            </div>
-            <div className="flex items-baseline justify-between rounded bg-slate-800/70 px-1.5 py-0.5">
-              <dt className="text-[9px] text-slate-400">深さ</dt>
-              <dd className="font-semibold">{depth}</dd>
-            </div>
-          </dl>
-        )}
+        <dl className="grid grid-cols-2 gap-2">
+          <div className="rounded bg-slate-800/70 px-3 py-1.5">
+            <dt className="text-xs text-slate-400">マグニチュード</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{magnitude}</dd>
+          </div>
+          <div className="rounded bg-slate-800/70 px-3 py-1.5">
+            <dt className="text-xs text-slate-400">深さ</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{depth}</dd>
+          </div>
+        </dl>
         {tsunami && (
           <div
-            className={`rounded px-1 py-0.5 text-center text-[9px] leading-tight font-semibold lg:px-3 lg:py-1.5 lg:text-sm ${tsunamiAlert ? 'bg-red-700 text-white' : 'bg-slate-800/70 text-slate-200'}`}
+            className={`rounded px-3 py-1.5 text-center text-sm leading-tight font-semibold ${tsunamiAlert ? 'bg-red-700 text-white' : 'bg-slate-800/70 text-slate-200'}`}
           >
             {tsunami}
           </div>
         )}
-        <PrefChips q={q} limit={selected ? undefined : desktop ? 6 : 3} />
+        <PrefChips q={q} limit={selected ? undefined : 6} />
       </button>
     </Panel>
   );
@@ -124,7 +149,7 @@ interface QuakeListProps {
 export function QuakeList({ quakes, selectedKey, onSelect, className = '' }: QuakeListProps) {
   const now = useNow(30_000);
   return (
-    <Panel title="地震履歴" right={`${quakes.length}件`} className={`max-h-[70vh] min-h-48 flex-1 lg:max-h-none lg:min-h-24 ${className}`}>
+    <Panel title="地震履歴" right={`${quakes.length}件`} className={`max-h-[18rem] flex-1 max-lg:flex-none lg:max-h-none lg:min-h-24 ${className}`}>
       {quakes.length === 0 && <p className="p-3 text-sm text-slate-500">受信待ち…</p>}
       <ul className="divide-y divide-slate-800">
         {quakes.map((q) => {
