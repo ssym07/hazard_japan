@@ -38,7 +38,7 @@
 ```
 ブラウザ（apps/web: React + Vite + MapLibre GL）
   ├─ 直接接続（CORS 許可済み）
-  │    P2P地震情報 WS / Wolfx WS / 気象庁 bosai JSON / EarthScope / NHK RSS / 地図タイル / YouTube 埋め込み
+  │    P2P地震情報 WS / Wolfx WS / 気象庁 bosai JSON / EarthScope / ニュース RSS / 地図タイル / YouTube 埋め込み
   │
   └─ 同一オリジンの中継 ──▶ Cloudflare Worker（apps/worker）
                               ├─ /rss/<key>      CORS 非対応のニュース RSS（数分キャッシュ）
@@ -106,7 +106,7 @@ hazard_japan/
 | 背景地図 | [OpenFreeMap](https://openfreemap.org/)（Dark スタイルを明るめに調整） | ラベルは日本語表記に置換 |
 | ハザードマップ | [重ねるハザードマップ](https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html) | 津波浸水想定・土砂災害警戒区域 |
 | 行政区域・予報区 | [国土数値情報](https://nlftp.mlit.go.jp/ksj/), [気象庁 予報区等GISデータ](https://www.data.jma.go.jp/developer/gis.html) | |
-| ニュース | NHK / Yahoo!ニュース / Google News の RSS | 見出しとリンクのみ表示。Yahoo! は個人利用限定のため公開時に除外 |
+| ニュース | Yahoo!ニュース / TBS NEWS DIG / 日テレNEWS / ライブドアニュース / Google News の RSS | 見出しとリンクのみ表示。過去48時間以内に限り、購読が必要な媒体（NHK・全国紙・地方紙）は除外。Yahoo! は個人利用限定のため公開時に除外 |
 | ライブカメラ | YouTube Live（IFrame 埋め込み） | 埋め込み可否を `videos.list` で確認 |
 
 将来的に、緊急地震速報の安定性が必要になった場合は [DM-D.S.S](https://dmdata.jp/)（有料）への切替を想定している。

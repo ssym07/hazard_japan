@@ -4,10 +4,11 @@
 /** /rss/<key> で中継するニュース RSS（CORS 非対応のもの） */
 export const RSS_FEEDS: Record<string, string> = {
   yahoo: 'https://news.yahoo.co.jp/rss/topics/domestic.xml',
-  asahi: 'https://www.asahi.com/rss/asahi/newsheadlines.rdf',
-  mainichi: 'https://mainichi.jp/rss/etc/mainichi-flash.rss',
+  tbs: 'https://newsdig.tbs.co.jp/list/feed/rss',
+  ntv: 'https://news.ntv.co.jp/rss/index.rdf',
+  livedoor: 'https://news.livedoor.com/topics/rss/dom.xml',
   'google-disaster':
-    'https://news.google.com/rss/search?q=' + encodeURIComponent('地震 OR 津波 OR 土砂災害 OR 大雨 when:1d') + '&hl=ja&gl=JP&ceid=JP:ja',
+    'https://news.google.com/rss/search?q=' + encodeURIComponent('地震 OR 津波 OR 土砂災害 OR 大雨 when:2d') + '&hl=ja&gl=JP&ceid=JP:ja',
 };
 
 /** YouTube のチャンネル ID（UC + 22 文字） */
