@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { injectDemo } from '../demo';
+import { injectDemo, injectHeavySnowDemo, injectSnowDemo, injectWeatherDemo } from '../demo';
 import { useNow } from '../hooks/useNow';
 import { scenarios, startReplay, stopReplay, useReplay } from '../replay';
 import { playAlert, TIER_LABEL, unlockAudio, type AlertTier } from '../sound';
@@ -90,6 +90,15 @@ export function TrainingMenu({ demoActive }: { demoActive: boolean }) {
           </div>
           <button type="button" onClick={choose(injectDemo)} className="block w-full border-t border-slate-800 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800">
             静止デモ（駿河湾 震度6弱・津波警報）
+          </button>
+          <button type="button" onClick={choose(injectWeatherDemo)} className="block w-full border-t border-slate-800 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800">
+            静止デモ（大雨: 球磨川の氾濫・土砂災害特別警報）
+          </button>
+          <button type="button" onClick={choose(injectSnowDemo)} className="block w-full border-t border-slate-800 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800">
+            静止デモ（大雪: 2018年2月 北陸の大雪を参考）
+          </button>
+          <button type="button" onClick={choose(injectHeavySnowDemo)} className="block w-full border-t border-slate-800 px-3 py-2 text-left text-xs text-slate-300 hover:bg-slate-800">
+            静止デモ（大雪特別警報: 2014年2月 関東甲信の大雪を参考・架空）
           </button>
         </div>
       )}

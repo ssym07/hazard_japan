@@ -109,20 +109,6 @@ export interface EewEvent extends EventBase {
   warnAreas: EewArea[];
 }
 
-export interface LandslideArea {
-  code: string;
-  name: string;
-  /** 新体系: レベル4土砂災害危険警報 / レベル5（コード要確認） */
-  level: 4 | 5;
-  state: 'issued' | 'continued' | 'cancelled';
-}
-
-export interface LandslideEvent extends EventBase {
-  kind: 'landslide';
-  prefCode: string;
-  areas: LandslideArea[];
-}
-
 export type HazardKind = 'quake' | 'tsunami' | 'landslide';
 
 export interface NewsEvent extends EventBase {
@@ -134,4 +120,5 @@ export interface NewsEvent extends EventBase {
   prefs?: string[];
 }
 
-export type HazardEvent = QuakeEvent | TsunamiEvent | EewEvent | LandslideEvent | NewsEvent;
+// 気象警報・河川の氾濫の情報は区域・河川ごとの「現在の状態」なので、イベントではなく adapters/jma-warning.ts の型で扱う
+export type HazardEvent = QuakeEvent | TsunamiEvent | EewEvent | NewsEvent;

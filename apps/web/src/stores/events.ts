@@ -1,16 +1,29 @@
 // イベントストア。eventKey 単位で続報を集約し、React には useSyncExternalStore で渡す。
 
-import type { EewEvent, HazardEvent, NewsEvent, QuakeEvent, TsunamiEvent } from '@hazard/shared';
+import type { AreaWarning, EewEvent, HazardEvent, NewsEvent, QuakeEvent, RiverFlood, TsunamiEvent } from '@hazard/shared';
 import { useSyncExternalStore } from 'react';
 
 export type ConnState = 'connecting' | 'open' | 'closed' | 'error';
+
+/** 気象警報・注意報と河川の氾濫の情報（発表中のもの） */
+export interface WeatherWarnings {
+  source: 'jma' | 'demo';
+  /** 気象庁のデータの更新時刻 */
+  updatedAt: string;
+  areas: AreaWarning[];
+  rivers: RiverFlood[];
+}
 
 export interface EventState {
   quakes: QuakeEvent[];
   eews: EewEvent[];
   tsunami: TsunamiEvent | null;
   news: NewsEvent[];
-  conn: Record<'p2p' | 'wolfx' | 'news', ConnState>;
+  /** 気象庁から取得した最新の警報。デモ中も裏で更新し続ける */
+  weatherLive: WeatherWarnings | null;
+  /** デモの警報。あれば weatherLive より優先して表示する */
+  weatherDemo: WeatherWarnings | null;
+  conn: Record<'p2p' | 'wolfx' | 'jma' | 'news', ConnState>;
   selectedKey: string | null;
 }
 
@@ -21,7 +34,9 @@ let state: EventState = {
   eews: [],
   tsunami: null,
   news: [],
-  conn: { p2p: 'connecting', wolfx: 'connecting', news: 'connecting' },
+  weatherLive: null,
+  weatherDemo: null,
+  conn: { p2p: 'connecting', wolfx: 'connecting', jma: 'connecting', news: 'connecting' },
   selectedKey: null,
 };
 
@@ -73,7 +88,6 @@ export function ingest(e: HazardEvent) {
       set({ tsunami: e });
       break;
     case 'news':
-    case 'landslide':
       break;
   }
 }
@@ -81,6 +95,14 @@ export function ingest(e: HazardEvent) {
 export function setNews(news: NewsEvent[]) {
   set({ news });
 }
+
+export function setWeather(weather: WeatherWarnings) {
+  if (weather.source === 'demo') set({ weatherDemo: weather });
+  else set({ weatherLive: weather });
+}
+
+/** 表示する警報（デモがあればデモ） */
+export const selectWeather = (s: EventState) => s.weatherDemo ?? s.weatherLive;
 
 export function setConn(source: keyof EventState['conn'], s: ConnState) {
   if (state.conn[source] === s) return;
@@ -96,6 +118,7 @@ export function clearDemo() {
     quakes: state.quakes.filter((q) => q.source !== 'demo'),
     eews: state.eews.filter((q) => q.source !== 'demo'),
     tsunami: state.tsunami?.source === 'demo' ? null : state.tsunami,
+    weatherDemo: null,
   });
 }
 

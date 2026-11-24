@@ -12,7 +12,7 @@ const DOT: Record<ConnState, string> = {
   error: 'bg-red-500',
 };
 
-const LABEL: Record<keyof EventState['conn'], string> = { p2p: 'P2P', wolfx: 'Wolfx', news: 'ニュース' };
+const LABEL: Record<keyof EventState['conn'], string> = { p2p: 'P2P', wolfx: 'Wolfx', jma: '気象庁', news: 'ニュース' };
 
 export function StatusBar({ conn, demoActive }: { conn: EventState['conn']; demoActive: boolean }) {
   const now = useNow(1000);

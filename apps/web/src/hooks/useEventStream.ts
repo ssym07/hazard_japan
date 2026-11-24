@@ -1,14 +1,18 @@
 // 上流ソースへの接続。MVP ではブラウザから直接接続する（いずれも CORS 許可済み）。
 
-import { fromP2P, fromWolfxEew, nowISO } from '@hazard/shared';
+import { fromP2P, fromWolfxEew, nowISO, parseJmaFloods, parseJmaWarningMap } from '@hazard/shared';
 import { useEffect } from 'react';
 import { loadNews } from '../news';
-import { ingest, setConn, setNews, type EventState } from '../stores/events';
+import { ingest, setConn, setNews, setWeather, type EventState } from '../stores/events';
 
 const P2P_HISTORY = 'https://api.p2pquake.net/v2/history';
 const P2P_WS = 'wss://api.p2pquake.net/v2/ws';
 const WOLFX_WS = 'wss://ws-api.wolfx.jp/jma_eew';
 const NEWS_INTERVAL_MS = 5 * 60 * 1000;
+
+const JMA_BOSAI = 'https://www.jma.go.jp/bosai';
+/** 警報の更新時刻の確認間隔（気象庁側のキャッシュは 60 秒） */
+const WARNING_INTERVAL_MS = 60 * 1000;
 
 /** 切断時に指数バックオフで再接続する WebSocket */
 function connect(name: keyof EventState['conn'], url: string, onMessage: (data: unknown) => void) {
@@ -61,6 +65,38 @@ async function loadP2PHistory() {
   });
 }
 
+const fetchJson = (url: string) =>
+  fetch(url, { cache: 'no-cache' }).then((r) => {
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return r.json() as Promise<unknown>;
+  });
+
+/**
+ * 気象警報・注意報と指定河川洪水予報を取得する。
+ * 全国の警報（約 1MB）は、更新時刻（map_time.json）が変わったときだけ取り直す。河川の情報は小さいので毎回取る。
+ */
+function pollWarnings() {
+  let lastTime = '';
+  let areas: ReturnType<typeof parseJmaWarningMap> = [];
+  return async () => {
+    try {
+      const time = ((await fetchJson(`${JMA_BOSAI}/warning/data/r8/map_time.json`)) as { latestControlDatetime?: string }).latestControlDatetime ?? '';
+      const [map, floods] = await Promise.all([
+        time !== lastTime ? fetchJson(`${JMA_BOSAI}/warning/data/r8/map.json`) : null,
+        fetchJson(`${JMA_BOSAI}/flood/data/r8/flood_xml.json`),
+      ]);
+      if (map) {
+        areas = parseJmaWarningMap(map);
+        lastTime = time;
+      }
+      setWeather({ source: 'jma', updatedAt: time || nowISO(), areas, rivers: parseJmaFloods(floods) });
+      setConn('jma', 'open');
+    } catch {
+      setConn('jma', 'error');
+    }
+  };
+}
+
 export function useEventStream() {
   useEffect(() => {
     loadP2PHistory().catch(() => setConn('p2p', 'error'));
@@ -84,10 +120,15 @@ export function useEventStream() {
     pollNews();
     const newsTimer = setInterval(pollNews, NEWS_INTERVAL_MS);
 
+    const warnings = pollWarnings();
+    warnings();
+    const warningTimer = setInterval(warnings, WARNING_INTERVAL_MS);
+
     return () => {
       closeP2P();
       closeWolfx();
       clearInterval(newsTimer);
+      clearInterval(warningTimer);
     };
   }, []);
 }

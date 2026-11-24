@@ -1,19 +1,19 @@
 import type { LatLng, QuakeEvent } from '@hazard/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { AlertBanner, collectAlerts } from './components/AlertBanner';
+import { AlertBanner, collectAlerts, weatherAlerts } from './components/AlertBanner';
 import { cameras, useCameraSelection } from './components/CameraPanel';
 import { NewsTicker } from './components/NewsTicker';
 import { QuakeAlert } from './components/QuakeAlert';
 import { QuakeColumn } from './components/QuakeColumn';
 import { RightColumn } from './components/RightColumn';
 import { StatusBar } from './components/StatusBar';
-import { injectDemo } from './demo';
+import { injectDemo, injectHeavySnowDemo, injectSnowDemo, injectWeatherDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
 import { useQuakeAreas } from './hooks/useQuakeAreas';
 import { LAYOUT_EVENT, MapView } from './map/MapView';
 import { startReplay } from './replay';
-import { isEewActive, select, useEvents } from './stores/events';
+import { isEewActive, select, selectWeather, useEvents } from './stores/events';
 
 function findTsunamiQuake(quakes: QuakeEvent[], issuedAt: string): QuakeEvent | undefined {
   const issued = Date.parse(issuedAt);
@@ -30,7 +30,11 @@ export function App() {
   useEffect(() => {
     // ?replay=<シナリオID> で緊急地震速報の訓練リプレイを開始
     const params = new URLSearchParams(location.search);
-    if (params.has('demo')) injectDemo();
+    // ?demo=rain で大雨（河川の氾濫・土砂災害）、?demo=snow で大雪、?demo=heavy-snow で大雪特別警報のデモ
+    if (params.get('demo') === 'rain') injectWeatherDemo();
+    else if (params.get('demo') === 'snow') injectSnowDemo();
+    else if (params.get('demo') === 'heavy-snow') injectHeavySnowDemo();
+    else if (params.has('demo')) injectDemo();
     const replay = params.get('replay');
     if (replay) startReplay(replay);
   }, []);
@@ -39,6 +43,7 @@ export function App() {
   const allEews = useEvents((s) => s.eews);
   const tsunami = useEvents((s) => s.tsunami);
   const news = useEvents((s) => s.news);
+  const weather = useEvents(selectWeather);
   const conn = useEvents((s) => s.conn);
   const selectedKey = useEvents((s) => s.selectedKey);
 
@@ -49,8 +54,10 @@ export function App() {
     .join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const eews = useMemo(() => allEews.filter((e) => isEewActive(e, Date.now())), [allEews, activeKey]);
+  // 地震・津波の速報（カメラの自動切替や左の列の表示に使う）と、気象の速報を分けておく
   const alerts = collectAlerts(eews, quakes, tsunami, now);
-  const demoActive = quakes.some((q) => q.source === 'demo') || allEews.some((e) => e.source === 'demo');
+  const bannerAlerts = [...alerts, ...weatherAlerts(weather)];
+  const demoActive = quakes.some((q) => q.source === 'demo') || allEews.some((e) => e.source === 'demo') || weather?.source === 'demo';
 
   // カメラ自動切替の基準: 発表中の緊急地震速報 > 速報バナー対象の地震
   const focusEvent = eews[0]?.hypocenter ?? (alerts.length ? quakes[0]?.hypocenter : null);
@@ -105,7 +112,7 @@ export function App() {
     <div className="relative flex h-dvh flex-col bg-slate-950 text-slate-100">
       <div ref={headerRef} className="absolute inset-x-0 top-0 z-20">
         <StatusBar conn={conn} demoActive={demoActive} />
-        <AlertBanner alerts={alerts} />
+        <AlertBanner alerts={bannerAlerts} />
       </div>
 
       {/* PC: 地図を全面に敷き、左右のパネルを重ねる
@@ -126,13 +133,14 @@ export function App() {
             preferObserved={preferObserved}
             tsunami={tsunami}
             tsunamiOrigin={tsunamiOrigin}
+            weather={weather}
           />
         </div>
 
         <QuakeAlert quakes={quakes} eews={eews} />
         <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />
 
-        <RightColumn camera={camera} nearest={focus != null} tsunami={tsunami} />
+        <RightColumn camera={camera} nearest={focus != null} tsunami={tsunami} weather={weather} />
       </main>
 
       <footer className="border-t border-slate-800 bg-slate-950">
@@ -142,7 +150,7 @@ export function App() {
           onClick={(e) => e.currentTarget.classList.toggle('max-lg:line-clamp-1')}
           className="px-3 pb-1 text-[10px] text-slate-500 max-lg:line-clamp-1"
         >
-          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: Yahoo!・TBS・日テレ・ライブドア・Google ニュース ／ 津波予報区: 気象庁 予報区等GISデータ ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
+          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: Yahoo!・TBS・日テレ・ライブドア・Google ニュース ／ 津波予報区・警報区域: 気象庁 予報区等GISデータ ／ 気象警報・指定河川洪水予報・雨雲の動き: 気象庁 ／ 河川: 国土数値情報（河川データ）を加工 ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
         </p>
       </footer>
     </div>

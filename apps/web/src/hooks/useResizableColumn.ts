@@ -15,9 +15,9 @@ export const measure = (el: Element | null | undefined) => el?.getBoundingClient
 /** つまみの高さ＋列内の間隔（px） */
 export const HANDLE_H = 16 + 8;
 
-/** 列の上端の余白 0.75rem(12px) と、下端 bottom-14(56px) */
+/** 列の上端の余白 0.75rem(12px) と、下端 bottom-20(80px。地図下部の雨雲のバーと出典に重ならない高さ) */
 const TOP_GAP = 12;
-const BOTTOM_GAP = 56;
+const BOTTOM_GAP = 80;
 
 function load(key: string): number {
   try {

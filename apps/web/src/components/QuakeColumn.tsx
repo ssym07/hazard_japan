@@ -46,7 +46,7 @@ export function QuakeColumn({ quakes, eews, selectedKey, onSelect, alerting }: P
       ref={aside}
       style={{ ['--col-offset' as string]: `${offset}px` }}
       // スマホでは列の箱を取り払い（contents）、中のパネルを App 側の並びに組み込む
-      className={`max-lg:contents lg:pointer-events-none lg:absolute lg:top-[calc(var(--header-h)+0.75rem+var(--col-offset))] lg:bottom-14 lg:left-3 lg:flex lg:w-[17.6rem] lg:flex-col lg:gap-2 lg:p-0 [&>*]:pointer-events-auto ${
+      className={`max-lg:contents lg:pointer-events-none lg:absolute lg:top-[calc(var(--header-h)+0.75rem+var(--col-offset))] lg:bottom-20 lg:left-3 lg:flex lg:w-[17.6rem] lg:flex-col lg:gap-2 lg:p-0 [&>*]:pointer-events-auto ${
         dragging ? '' : 'lg:transition-[top] lg:duration-300 lg:ease-out'
       } ${showHistory ? '' : 'lg:justify-end'}`}
     >

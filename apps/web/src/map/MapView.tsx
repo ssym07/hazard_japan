@@ -3,10 +3,15 @@ import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import type { Camera } from '../components/CameraPanel';
+import { RadarControl } from '../components/RadarControl';
+import { useRadar } from '../hooks/useRadar';
+import type { WeatherWarnings } from '../stores/events';
 import { addEewLayers, updateEewAreas, waveFeatures } from './eewLayers';
 import { addQuakeAreaLayers, updateQuakeAreas } from './quakeAreaLayers';
 import { loadDarkStyle, MAP_ATTRIBUTION } from './styles';
 import { addTsunamiLabelLayer, addTsunamiLayers, animateTsunami, clearTsunamiRipples, updateTsunamiAreas, type TsunamiScene } from './tsunamiLayers';
+import { clearRadar, RADAR_MIN_MAP_ZOOM, showRadarFrame } from './radarLayer';
+import { addRiverLayers, addWarningAreaLayers, addWarningLabelLayers, animateRivers, updateRivers, updateWarningAreas, type Bounds } from './warningLayers';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
 const colorExpr = [
@@ -26,6 +31,12 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
 /** ヘッダーや左右パネルのサイズが変わったときに App から通知されるイベント */
 export const LAYOUT_EVENT = 'hazard:layout';
 
+/** パネルから地図の表示範囲を指定する（河川・区域を「地図で見る」） */
+const FIT_EVENT = 'hazard:fit-bounds';
+export function fitMapTo(bounds: Bounds, maxZoom = 9) {
+  window.dispatchEvent(new CustomEvent(FIT_EVENT, { detail: { bounds, maxZoom } }));
+}
+
 function headerHeight() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
 }
@@ -35,7 +46,7 @@ function panelPadding(): maplibregl.PaddingOptions {
   const lg = isDesktop();
   const top = headerHeight();
   // スマホではヘッダーと最新の地震の窓（約 60px）が地図の上端に重なる
-  return lg ? { left: 310, right: 360, top: top + 16, bottom: 56 } : { left: 8, right: 8, top: top + 72, bottom: 24 };
+  return lg ? { left: 310, right: 360, top: top + 16, bottom: 80 } : { left: 8, right: 8, top: top + 72, bottom: 24 };
 }
 
 interface Props {
@@ -53,6 +64,8 @@ interface Props {
   tsunami: TsunamiEvent | null;
   /** 津波の波紋の中心（津波の原因となった地震の震源） */
   tsunamiOrigin: LatLng | null;
+  /** 気象警報・河川の氾濫の情報 */
+  weather: WeatherWarnings | null;
 }
 
 function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSON.FeatureCollection {
@@ -82,8 +95,11 @@ function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSO
 
 /** スタイル読み込みのたびに震源レイヤーを追加し直す */
 function addOverlays(map: maplibregl.Map) {
+  // 下から 気象警報の区域 → 地震の塗り分け → 津波 → 氾濫した河川 → 緊急地震速報 の順に重ねる
+  addWarningAreaLayers(map);
   addQuakeAreaLayers(map);
   addTsunamiLayers(map);
+  addRiverLayers(map);
   addEewLayers(map);
   map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
@@ -122,13 +138,14 @@ function addOverlays(map: maplibregl.Map) {
       'circle-color': '#0f172a',
     },
   });
+  addWarningLabelLayers(map);
   addTsunamiLabelLayer(map);
 }
 
 const CAMERA_ICON =
   '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l3.4-2.3A1 1 0 0 1 22 8v8a1 1 0 0 1-1.6.8L17 14.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>';
 
-export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved, tsunami, tsunamiOrigin }: Props) {
+export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved, tsunami, tsunamiOrigin, weather }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const eewMarkers = useRef<maplibregl.Marker[]>([]);
@@ -201,12 +218,18 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
         else map.cooperativeGestures.enable();
       }
     };
+    const onFit = (e: Event) => {
+      const { bounds, maxZoom } = (e as CustomEvent<{ bounds: Bounds; maxZoom: number }>).detail;
+      map.fitBounds(bounds, { maxZoom, speed: 1.4 });
+    };
     window.addEventListener('resize', onResize);
     window.addEventListener(LAYOUT_EVENT, onResize);
+    window.addEventListener(FIT_EVENT, onFit);
     mapRef.current = map;
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener(LAYOUT_EVENT, onResize);
+      window.removeEventListener(FIT_EVENT, onFit);
       mapRef.current = null;
       setStyleVersion(0);
       map.remove();
@@ -337,6 +360,89 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     };
   }, [styleVersion, tsunamiScene, tsunamiOrigin]);
 
+  // 雨雲レーダー（ON の間だけ、表示中のコマのレイヤーを出す）
+  const radar = useRadar();
+  const radarFrame = radar.enabled ? radar.frames[radar.index] : undefined;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    if (radarFrame) {
+      // 再生中は次の 2 コマを先に読み込んでおく（最後まで行ったら最初に戻る）
+      const n = radar.frames.length;
+      const preload = radar.playing ? [1, 2].map((k) => radar.frames[(radar.index + k) % n]!).filter((f) => f !== radarFrame) : [];
+      showRadarFrame(map, radarFrame, radar.frames, preload);
+    } else clearRadar(map);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleVersion, radarFrame, radar.frames]);
+
+  // 雨雲の表示中は、雲が出せない縮尺まで縮小できないようにする（OFF にしたら制限を外す）
+  useEffect(() => {
+    mapRef.current?.setMinZoom(radar.enabled ? RADAR_MIN_MAP_ZOOM : null);
+  }, [radar.enabled]);
+
+  // 気象警報の区域。デモを読み込んだときは、警報の区域が見える範囲へ移動する
+  // （実際の警報は全国に散らばっていることが多いので、デモのときだけ動かす）
+  const warningAreas = weather?.areas;
+  const demoKey = weather?.source === 'demo' ? weather.updatedAt : null;
+  const seenDemo = useRef<string | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    let cancelled = false;
+    updateWarningAreas(map, warningAreas ?? []).then((bounds) => {
+      if (cancelled || !bounds || !demoKey || seenDemo.current === demoKey) return;
+      seenDemo.current = demoKey;
+      afterInitialFit(map, () => map.fitBounds(bounds, { maxZoom: 9, speed: 1.4 }));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleVersion, warningAreas]);
+
+  // 氾濫の情報が出ている河川。新しく出た（または段階が上がった）警報以上の河川があれば、その河川が見える範囲へ移動する。
+  // 緊急地震速報・津波の発表中は、そちらの表示を優先して動かさない
+  const rivers = weather?.rivers;
+  const seenRivers = useRef(new Map<string, number>());
+  const [riversActive, setRiversActive] = useState(false);
+  const quakeFocus = eews.length > 0 || !!(tsunami && !tsunami.cancelled);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    let cancelled = false;
+    const list = rivers ?? [];
+    updateRivers(map, list).then((bounds) => {
+      if (cancelled) return;
+      setRiversActive(!!bounds);
+      const raised = list.filter((r) => r.level >= 3 && r.level > (seenRivers.current.get(r.riverCode) ?? 0));
+      seenRivers.current = new Map(list.map((r) => [r.riverCode, r.level]));
+      if (!bounds || raised.length === 0 || quakeFocus) return;
+      afterInitialFit(map, () => map.fitBounds(bounds, { maxZoom: 9, speed: 1.4 }));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // quakeFocus の変化だけでは移動しない
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleVersion, rivers]);
+
+  // 危険警報以上の河川の点滅
+  const riversBlink = riversActive && (rivers ?? []).some((r) => r.level >= 4);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !riversBlink) return;
+    let raf = 0;
+    let last = 0;
+    const tick = (ts: number) => {
+      raf = requestAnimationFrame(tick);
+      if (ts - last < 66) return; // 約 15fps
+      last = ts;
+      animateRivers(map, Date.now());
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [styleVersion, riversBlink]);
+
   // 緊急地震速報の震源（× マーカー）
   useEffect(() => {
     eewMarkers.current.forEach((m) => m.remove());
@@ -386,25 +492,22 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   return (
     <div className="relative h-full w-full">
       <div ref={container} className="h-full w-full" />
-      {/* 地図操作と出典。PC では左右のパネルに隠れないよう下中央に置く。
-          スマホでは 2 本指で拡大・縮小できるので、操作ボタンは出さない（出典は常に表示する） */}
+      {/* 地図操作（拡大・縮小・全国）は PC だけ、左下の端に置く（左の列の下）。
+          スマホでは 2 本指で拡大・縮小できるので出さない */}
+      <div className="pointer-events-auto absolute bottom-2 left-3 flex items-center gap-1 rounded-full border border-slate-700/60 bg-slate-900/85 p-1 text-xs shadow-lg backdrop-blur max-lg:hidden">
+        <button type="button" aria-label="拡大" onClick={() => mapRef.current?.zoomIn()} className="map-btn">
+          ＋
+        </button>
+        <button type="button" aria-label="縮小" onClick={() => mapRef.current?.zoomOut()} className="map-btn">
+          －
+        </button>
+        <button type="button" aria-label="日本全体を表示" onClick={() => mapRef.current?.fitBounds(JAPAN_BOUNDS)} className="map-btn px-2">
+          全国
+        </button>
+      </div>
+      {/* 雨雲レーダーの操作と出典は下中央に置く（出典は常に表示する） */}
       <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-col items-center gap-1 px-2">
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-slate-900/85 p-1 text-xs shadow-lg backdrop-blur max-lg:hidden">
-          <button type="button" aria-label="拡大" onClick={() => mapRef.current?.zoomIn()} className="map-btn">
-            ＋
-          </button>
-          <button type="button" aria-label="縮小" onClick={() => mapRef.current?.zoomOut()} className="map-btn">
-            －
-          </button>
-          <button
-            type="button"
-            aria-label="日本全体を表示"
-            onClick={() => mapRef.current?.fitBounds(JAPAN_BOUNDS)}
-            className="map-btn px-2"
-          >
-            全国
-          </button>
-        </div>
+        <RadarControl radar={radar} />
         <p className="pointer-events-auto rounded bg-slate-950/60 px-2 text-[10px] text-slate-300">{MAP_ATTRIBUTION}</p>
       </div>
     </div>
