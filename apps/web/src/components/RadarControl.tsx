@@ -1,5 +1,5 @@
 import type { RadarState } from '../hooks/useRadar';
-import { frameDate, RADAR_LEGEND } from '../map/radarLayer';
+import { frameDate, RADAR_LEGEND, SNOW_STEPS } from '../map/radarLayer';
 
 const hm = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
@@ -90,6 +90,12 @@ export function RadarControl({ radar }: { radar: RadarState }) {
                     {mm}
                   </span>
                 ))}
+                {/* 雪（ローズ色）。雪のデータがない時刻（6 時間より先の予報）は区別なしと示す */}
+                <span className="ml-1.5 flex items-center gap-0.5" title="雪が降っている所はローズ色（1 時間降雪量）">
+                  雪
+                  <span className="h-1.5 w-8 rounded-sm" style={{ background: `linear-gradient(to right, ${SNOW_STEPS.slice(0, 6).join(',')})` }} />
+                  {!frame.snow && <span className="text-slate-500">（この時刻は雨雪の区別なし）</span>}
+                </span>
                 <span className="ml-auto max-sm:hidden">−12時間 〜 +12時間</span>
               </div>
             </div>
