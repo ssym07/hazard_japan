@@ -10,6 +10,9 @@ import { StatusBar } from './components/StatusBar';
 import { injectDemo, injectHeavySnowDemo, injectSnowDemo, injectWeatherDemo } from './demo';
 import { useEventStream } from './hooks/useEventStream';
 import { useNow } from './hooks/useNow';
+import { useStoredFlag } from './hooks/useStoredFlag';
+import { useRadar } from './hooks/useRadar';
+import { useTemperatures } from './hooks/useTemperatures';
 import { useQuakeAreas } from './hooks/useQuakeAreas';
 import { LAYOUT_EVENT, MapView } from './map/MapView';
 import { startReplay } from './replay';
@@ -57,6 +60,18 @@ export function App() {
   // 地震・津波の速報（カメラの自動切替や左の列の表示に使う）と、気象の速報を分けておく
   const alerts = collectAlerts(eews, quakes, tsunami, now);
   const bannerAlerts = [...alerts, ...weatherAlerts(weather)];
+
+  // 左の列（緊急地震速報・最新の地震・地震履歴）の表示/非表示。ヘッダーのチェックボックスで切り替える。
+  // 非表示にしていても、緊急地震速報の発表中や地震・津波の速報が出ている間は見落とさないよう自動で表示する
+  const [quakePanel, setQuakePanel] = useStoredFlag('hazard:quake-panel', true);
+  const quakePanelForced = eews.length > 0 || alerts.length > 0;
+  const showQuakePanel = quakePanel || quakePanelForced;
+
+  // 各地の気温（アメダス）の表示。ヘッダーのチェックボックスで切り替える（初期値は非表示）
+  const [showTemps, setShowTemps] = useStoredFlag('hazard:temps', false);
+  const temps = useTemperatures(showTemps);
+  // 雨雲レーダー。ON/OFF はヘッダーのチェックボックス、時間バーは地図の下に出す
+  const radar = useRadar();
   const demoActive = quakes.some((q) => q.source === 'demo') || allEews.some((e) => e.source === 'demo') || weather?.source === 'demo';
 
   // カメラ自動切替の基準: 発表中の緊急地震速報 > 速報バナー対象の地震
@@ -111,7 +126,19 @@ export function App() {
   return (
     <div className="relative flex h-dvh flex-col bg-slate-950 text-slate-100">
       <div ref={headerRef} className="absolute inset-x-0 top-0 z-20">
-        <StatusBar conn={conn} demoActive={demoActive} />
+        <StatusBar
+          conn={conn}
+          demoActive={demoActive}
+          quakePanel={quakePanel}
+          quakePanelForced={quakePanelForced}
+          onQuakePanel={setQuakePanel}
+          temps={showTemps}
+          tempsTime={temps.data?.time ?? null}
+          tempsError={temps.error}
+          onTemps={setShowTemps}
+          radar={radar.enabled}
+          onRadar={radar.toggle}
+        />
         <AlertBanner alerts={bannerAlerts} />
       </div>
 
@@ -134,11 +161,13 @@ export function App() {
             tsunami={tsunami}
             tsunamiOrigin={tsunamiOrigin}
             weather={weather}
+            temperatures={temps.data}
+            radar={radar}
           />
         </div>
 
         <QuakeAlert quakes={quakes} eews={eews} />
-        <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />
+        {showQuakePanel && <QuakeColumn quakes={quakes} eews={eews} selectedKey={selectedKey} onSelect={select} alerting={alerts.length > 0} />}
 
         <RightColumn camera={camera} nearest={focus != null} tsunami={tsunami} weather={weather} />
       </main>
@@ -150,7 +179,7 @@ export function App() {
           onClick={(e) => e.currentTarget.classList.toggle('max-lg:line-clamp-1')}
           className="px-3 pb-1 text-[10px] text-slate-500 max-lg:line-clamp-1"
         >
-          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: Yahoo!・TBS・日テレ・ライブドア・Google ニュース ／ 津波予報区・警報区域: 気象庁 予報区等GISデータ ／ 気象警報・指定河川洪水予報・雨雲の動き: 気象庁 ／ 河川: 国土数値情報（河川データ）を加工 ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
+          出典: 気象庁（P2P地震情報・Wolfx 経由で取得し加工）／ 地図は画面下部に記載 ／ ニュース: Yahoo!・TBS・日テレ・ライブドア・Google ニュース ／ 津波予報区・警報区域: 気象庁 予報区等GISデータ ／ 気象警報・指定河川洪水予報・雨雲の動き・アメダス: 気象庁 ／ 河川: 国土数値情報（河川データ）を加工 ／ 地震波形: EarthScope Consortium（気象庁ほか）／ ライブカメラは各配信元。本画面は公式の警報ではありません。
         </p>
       </footer>
     </div>

@@ -14,7 +14,28 @@ const DOT: Record<ConnState, string> = {
 
 const LABEL: Record<keyof EventState['conn'], string> = { p2p: 'P2P', wolfx: 'Wolfx', jma: '気象庁', news: 'ニュース' };
 
-export function StatusBar({ conn, demoActive }: { conn: EventState['conn']; demoActive: boolean }) {
+interface Props {
+  conn: EventState['conn'];
+  demoActive: boolean;
+  /** 左の列（震度のブロック）を表示する設定か */
+  quakePanel: boolean;
+  /** 速報が出ていて、設定に関係なく表示している */
+  quakePanelForced: boolean;
+  onQuakePanel: (visible: boolean) => void;
+  /** 各地の気温を表示するか */
+  temps: boolean;
+  /** 表示中の気温の観測時刻 */
+  tempsTime: string | null;
+  tempsError: boolean;
+  onTemps: (visible: boolean) => void;
+  /** 雨雲レーダーを表示するか */
+  radar: boolean;
+  onRadar: () => void;
+}
+
+const hm = (iso: string) => iso.slice(11, 16);
+
+export function StatusBar({ conn, demoActive, quakePanel, quakePanelForced, onQuakePanel, temps, tempsTime, tempsError, onTemps, radar, onRadar }: Props) {
   const now = useNow(1000);
   const clock = clockParts(now);
   const wake = useWakeLock();
@@ -40,7 +61,7 @@ export function StatusBar({ conn, demoActive }: { conn: EventState['conn']; demo
             </span>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
           {wake.supported && (
             <button
               type="button"
@@ -63,6 +84,28 @@ export function StatusBar({ conn, demoActive }: { conn: EventState['conn']; demo
           >
             {!sound.enabled ? '音 OFF' : sound.unlocked ? '音 ON' : <>音を有効<span className="max-sm:hidden">にする</span></>}
           </button>
+          <label
+            title={quakePanelForced && !quakePanel ? '速報が出ている間は、非表示にしていても表示します' : '左の震度のブロック（最新の地震・地震履歴）を表示する'}
+            className="flex cursor-pointer items-center gap-1 rounded bg-slate-800 px-1 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700 sm:px-2 sm:py-1 sm:text-xs"
+          >
+            <input type="checkbox" checked={quakePanel} onChange={(e) => onQuakePanel(e.target.checked)} className="h-3 w-3 accent-sky-500" />
+            震度
+          </label>
+          <label
+            title={tempsError ? '気温を取得できませんでした' : '各地の気温（アメダス、10 分ごとに更新）を地図に表示する'}
+            className="flex cursor-pointer items-center gap-1 rounded bg-slate-800 px-1 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700 sm:px-2 sm:py-1 sm:text-xs"
+          >
+            <input type="checkbox" checked={temps} onChange={(e) => onTemps(e.target.checked)} className="h-3 w-3 accent-sky-500" />
+            気温
+            {temps && (tempsError ? <span className="text-red-300">!</span> : tempsTime && <span className="tabular-nums text-slate-400">{hm(tempsTime)}</span>)}
+          </label>
+          <label
+            title="雨雲レーダー（気象庁 雨雲の動き・今後の雨、雪はローズ色）を地図に重ねる"
+            className="flex cursor-pointer items-center gap-1 rounded bg-slate-800 px-1 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700 sm:px-2 sm:py-1 sm:text-xs"
+          >
+            <input type="checkbox" checked={radar} onChange={onRadar} className="h-3 w-3 accent-sky-500" />
+            雨雲
+          </label>
           <TrainingMenu demoActive={demoActive} />
         </div>
       </div>

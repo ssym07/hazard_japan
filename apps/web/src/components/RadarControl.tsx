@@ -4,11 +4,11 @@ import { frameDate, RADAR_LEGEND, SNOW_STEPS } from '../map/radarLayer';
 const hm = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /**
- * 雨雲レーダーの操作。OFF のときは「雨雲」ボタンだけ、ON のときは時刻・再生・スライダー・凡例を出す。
- * 地図の下部（PC は拡大縮小ボタンの上、スマホも同じ位置）に置く
+ * 雨雲レーダーの時間バー（時刻・再生・スライダー・凡例）。表示中（ON）のときだけ地図の下中央に出す。
+ * ON/OFF の切り替えはヘッダーのチェックボックス
  */
 export function RadarControl({ radar }: { radar: RadarState }) {
-  const { enabled, toggle, frames, index, setIndex, latestIndex, playing, setPlaying, error } = radar;
+  const { enabled, frames, index, setIndex, latestIndex, playing, setPlaying, error } = radar;
   const frame = frames[index];
   /** 最新の実況との差（例: −2時間30分・+15分・+12時間） */
   const offsetText = (m: number) => {
@@ -29,26 +29,12 @@ export function RadarControl({ radar }: { radar: RadarState }) {
   };
   const minutes = frame && frames[latestIndex] ? Math.round((frameDate(frame.validtime).getTime() - frameDate(frames[latestIndex]!.validtime).getTime()) / 60000) : 0;
 
-  const button = (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-pressed={enabled}
-      title="気象庁の雨雲の動き（高解像度降水ナウキャスト）を重ねる"
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${enabled ? 'bg-sky-600 text-white' : 'text-slate-200 hover:bg-slate-700'}`}
-    >
-      ☂ 雨雲{enabled ? ' ON' : ''}
-    </button>
-  );
+  // ON/OFF はヘッダーの「雨雲」のチェックボックスで切り替える。OFF のときは何も出さない
+  if (!enabled) return null;
 
-  if (!enabled) {
-    return <div className="pointer-events-auto rounded-full border border-slate-700/60 bg-slate-900/85 p-1 shadow-lg backdrop-blur">{button}</div>;
-  }
-
-  // 横長の 1 段: [雨雲 ON][▶][時刻・種類][スライダー＋凡例][最新へ]。スマホではスライダーを 2 段目に折り返す
+  // 横長の 1 段: [▶][時刻・種類][スライダー＋凡例][最新へ]。スマホではスライダーを 2 段目に折り返す
   return (
-    <div className="pointer-events-auto flex w-[min(46rem,calc(100vw-1rem))] flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-slate-700/60 bg-slate-900/90 py-1 pl-1 pr-3 text-xs text-slate-200 shadow-lg backdrop-blur max-sm:rounded-xl">
-      {button}
+    <div className="pointer-events-auto flex w-[min(46rem,calc(100vw-1rem))] flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-slate-700/60 bg-slate-900/90 py-1 pl-2 pr-3 text-xs text-slate-200 shadow-lg backdrop-blur max-sm:rounded-xl">
       {frame ? (
         <>
           <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? '停止' : '再生'} className="map-btn h-6 w-6 shrink-0 text-[10px]">

@@ -4,13 +4,15 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import type { Camera } from '../components/CameraPanel';
 import { RadarControl } from '../components/RadarControl';
-import { useRadar } from '../hooks/useRadar';
+import type { RadarState } from '../hooks/useRadar';
 import type { WeatherWarnings } from '../stores/events';
 import { addEewLayers, updateEewAreas, waveFeatures } from './eewLayers';
 import { addQuakeAreaLayers, updateQuakeAreas } from './quakeAreaLayers';
 import { loadDarkStyle, MAP_ATTRIBUTION } from './styles';
 import { addTsunamiLabelLayer, addTsunamiLayers, animateTsunami, clearTsunamiRipples, updateTsunamiAreas, type TsunamiScene } from './tsunamiLayers';
 import { clearRadar, RADAR_MIN_MAP_ZOOM, showRadarFrame } from './radarLayer';
+import { addTemperatureLayer, updateTemperatures, type Temperatures } from './temperatureLayer';
+import { addCameraHitboxLayer, updateCameraHitboxes } from './cameraHitboxLayer';
 import { addRiverLayers, addWarningAreaLayers, addWarningLabelLayers, animateRivers, updateRivers, updateWarningAreas, type Bounds } from './warningLayers';
 
 const INTENSITY_ORDER: Intensity[] = ['1', '2', '3', '4', '5-', '5-?', '5+', '6-', '6+', '7'];
@@ -45,7 +47,8 @@ function headerHeight() {
 function panelPadding(): maplibregl.PaddingOptions {
   const lg = isDesktop();
   const top = headerHeight();
-  // スマホではヘッダーと最新の地震の窓（約 60px）が地図の上端に重なる
+  // スマホではヘッダーと最新の地震の窓（約 60px）が地図の上端に重なる。
+  // 左の列（震度のブロック）を非表示にしても余白は変えない（切り替えるたびに地図が動かないように）
   return lg ? { left: 310, right: 360, top: top + 16, bottom: 80 } : { left: 8, right: 8, top: top + 72, bottom: 24 };
 }
 
@@ -66,6 +69,10 @@ interface Props {
   tsunamiOrigin: LatLng | null;
   /** 気象警報・河川の氾濫の情報 */
   weather: WeatherWarnings | null;
+  /** 各地の気温（表示しないときは null） */
+  temperatures: Temperatures | null;
+  /** 雨雲レーダーの状態（ON/OFF はヘッダーで切り替える） */
+  radar: RadarState;
 }
 
 function quakeFeatures(quakes: QuakeEvent[], selectedKey: string | null): GeoJSON.FeatureCollection {
@@ -101,6 +108,10 @@ function addOverlays(map: maplibregl.Map) {
   addTsunamiLayers(map);
   addRiverLayers(map);
   addEewLayers(map);
+  // 気温の数字は震源の丸より下に置く（地震の情報を隠さないように）
+  addTemperatureLayer(map);
+  // 気温の数字がライブカメラの目印（HTML で地図の上に重なる）の下に隠れないよう、目印の範囲をよけさせる
+  addCameraHitboxLayer(map);
   map.addSource('quakes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: 'quake-halo',
@@ -145,7 +156,7 @@ function addOverlays(map: maplibregl.Map) {
 const CAMERA_ICON =
   '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 6h11a2 2 0 0 1 2 2v1.5l3.4-2.3A1 1 0 0 1 22 8v8a1 1 0 0 1-1.6.8L17 14.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>';
 
-export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved, tsunami, tsunamiOrigin, weather }: Props) {
+export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCameraId, onCameraSelect, quakeAreas, preferObserved, tsunami, tsunamiOrigin, weather, temperatures, radar }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const eewMarkers = useRef<maplibregl.Marker[]>([]);
@@ -360,8 +371,14 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
     };
   }, [styleVersion, tsunamiScene, tsunamiOrigin]);
 
+  // 各地の気温
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    updateTemperatures(map, temperatures);
+  }, [styleVersion, temperatures]);
+
   // 雨雲レーダー（ON の間だけ、表示中のコマのレイヤーを出す）
-  const radar = useRadar();
   const radarFrame = radar.enabled ? radar.frames[radar.index] : undefined;
   useEffect(() => {
     const map = mapRef.current;
@@ -488,6 +505,13 @@ export function MapView({ quakes, eews, selectedKey, onSelect, cameras, activeCa
   useEffect(() => {
     cameraMarkers.current.forEach((el, id) => el.classList.toggle('is-active', id === activeCameraId));
   }, [activeCameraId, cameras]);
+
+  // カメラの目印の「よける範囲」（地図に描く文字が目印の下に隠れないように）
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    updateCameraHitboxes(map, cameras, activeCameraId);
+  }, [styleVersion, cameras, activeCameraId]);
 
   return (
     <div className="relative h-full w-full">
