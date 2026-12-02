@@ -33,6 +33,15 @@ body {
   animation: flash 1.2s ease-in-out infinite;
 }
 
+/* 列の幅を変えるドラッグ中は、YouTube の映像（iframe）がマウスを取らないようにする */
+.col-resizing iframe {
+  pointer-events: none;
+}
+.col-resizing {
+  cursor: ew-resize;
+  user-select: none;
+}
+
 /* 気象の速報の帯: 左端に注意テープ風の斜線を付け、地震の帯（赤・橙のベタ）と見分けられるようにする */
 .weather-stripe {
   background-image: repeating-linear-gradient(-45deg, rgb(28 25 23 / 0.85) 0 6px, transparent 6px 12px);
